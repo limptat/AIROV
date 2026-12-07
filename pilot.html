@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AIROV Platform · Pilot console</title>
+  <meta name="theme-color" content="#020A1C" />
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg" />
+  <script src="assets/js/theme.js"></script>
+  <link rel="stylesheet" href="assets/css/airov.css" />
+  <!-- Page: pilot.html  →  Angular: pages/pilot (PilotConsolePage). See README.md. -->
+</head>
+
+<body class="flex min-h-dvh flex-col">
+
+  <!-- ▼ app-header -->
+  <header class="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-3 border-b border-ice/[0.07] bg-abyss/85 px-4 backdrop-blur-md sm:gap-6 lg:px-6">
+    <a href="viewer.html" class="shrink-0 rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-electric">
+      <img src="assets/img/airov-symbol-reversed.svg" alt="AIROV" class="logo-for-dark h-[22px] w-auto sm:hidden" />
+      <img src="assets/img/airov-symbol.svg" alt="AIROV" class="logo-for-light h-[22px] w-auto sm:hidden" />
+      <img src="assets/img/airov-logo-reversed.svg" alt="AIROV" class="logo-for-dark h-[22px] w-auto max-sm:hidden" />
+      <img src="assets/img/airov-logo.svg" alt="AIROV" class="logo-for-light h-[22px] w-auto max-sm:hidden" />
+    </a>
+    <nav aria-label="Main" class="scroll-thin flex min-w-0 gap-1 self-stretch overflow-x-auto">
+      <a href="pilot.html" data-nav="pilot" data-roles="pilot" class="nav-link">Pilot</a>
+      <a href="viewer.html" data-nav="viewer" class="nav-link">Fleet</a>
+      <a href="vision.html" data-nav="vision" class="nav-link">Vision</a>
+    </nav>
+    <div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+      <div class="mode-switch mode-switch-compact" role="group" aria-label="Colour mode">
+        <button type="button" data-set-mode="light" aria-pressed="false" aria-label="Light mode" data-tip="Light mode">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <button type="button" data-set-mode="dark" aria-pressed="true" aria-label="Dark mode" data-tip="Dark mode">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+
+      <!-- ▼ app-user-menu -->
+      <div class="relative" data-user-menu>
+        <button type="button" class="user-chip" data-user-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu">
+          <span data-operator-avatar class="grid size-7 shrink-0 place-items-center rounded-full bg-sea text-xs font-semibold text-white" aria-hidden="true"></span>
+          <span data-operator-name class="hidden max-w-32 truncate text-sm font-medium md:block lg:max-w-40"></span>
+          <span class="sr-only md:hidden">Account menu</span>
+          <svg class="chevron hidden size-4 shrink-0 text-ice/50 transition-transform sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="user-menu" class="menu absolute top-full right-0 z-50 mt-2 w-64" role="menu" aria-label="Account" tabindex="-1" data-user-menu-panel hidden>
+          <!-- Name and Role: labels in one column, values lined up beside them -->
+          <dl class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 pt-3.5 pb-3">
+            <dt class="text-xs text-ice/55">Name</dt>
+            <dd data-operator-name class="truncate text-sm font-semibold"></dd>
+            <dt class="text-xs text-ice/55">Role</dt>
+            <dd>
+              <span class="inline-flex items-center gap-1.5 rounded-md border border-ice/10 bg-ice/[0.05] px-2 py-0.5 text-xs font-medium text-ice/85">
+                <span data-operator-role-icon class="contents"></span><span data-operator-role></span>
+              </span>
+            </dd>
+          </dl>
+          <div class="h-px bg-ice/[0.08]" role="separator"></div>
+          <div class="p-1.5">
+            <button type="button" role="menuitem" class="menu-item" data-sign-out>
+              <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+              Log out
+            </button>
+          </div>
+        </div>
+      </div>
+      <!-- ▲ app-user-menu -->
+    </div>
+  </header>
+  <!-- ▲ app-header -->
+
+  <main class="flex-1">
+
+    <!-- ▼ State: no active session -->
+    <section data-view="idle" class="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:py-24" aria-labelledby="idle-title">
+      <div class="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <div class="max-w-xl">
+          <h1 id="idle-title" class="text-[2rem] leading-tight font-semibold tracking-[-0.01em] [font-stretch:112%]">No active session</h1>
+          <p class="mt-3 text-base leading-relaxed text-ice/65">Start a session to get an RTMP server and stream key. Once your encoder connects, your team can watch your feed live in Fleet viewer.</p>
+        </div>
+        <button type="button" data-start class="btn btn-primary btn-lg">
+          <svg class="size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg>
+          Start session
+        </button>
+      </div>
+
+      <ol class="mt-12 grid gap-3 sm:grid-cols-3" aria-label="How streaming works">
+        <li class="panel p-5">
+          <span class="grid size-8 place-items-center rounded-full border border-electric/40 font-mono text-sm text-electric">1</span>
+          <h2 class="mt-4 text-base font-semibold">Start a session</h2>
+          <p class="mt-1 text-sm leading-relaxed text-ice/60">You get an RTMP server address and a private stream key.</p>
+        </li>
+        <li class="panel p-5">
+          <span class="grid size-8 place-items-center rounded-full border border-electric/40 font-mono text-sm text-electric">2</span>
+          <h2 class="mt-4 text-base font-semibold">Connect your encoder</h2>
+          <p class="mt-1 text-sm leading-relaxed text-ice/60">Paste both into OBS or your ROV's encoder and start streaming.</p>
+        </li>
+        <li class="panel p-5">
+          <span class="grid size-8 place-items-center rounded-full border border-electric/40 font-mono text-sm text-electric">3</span>
+          <h2 class="mt-4 text-base font-semibold">Go live</h2>
+          <p class="mt-1 text-sm leading-relaxed text-ice/60">Your team can watch from shore as soon as the first frames arrive.</p>
+        </li>
+      </ol>
+    </section>
+    <!-- ▲ State: no active session -->
+
+    <!-- ▼ State: session open (waiting / live / error) -->
+    <section data-view="session" hidden class="mx-auto grid w-full max-w-[1480px] grid-cols-1 gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+
+      <!-- ▼ app-stream-player -->
+      <div class="flex min-w-0 flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h1 class="text-xl font-semibold">Live preview</h1>
+          <span data-player-status class="pill pill-idle"></span>
+        </div>
+
+        <div data-color-mode="dark" class="relative aspect-video overflow-hidden rounded-2xl border border-ice/[0.07] bg-black">
+          <canvas data-feed class="absolute inset-0 size-full"></canvas>
+
+          <!-- HUD -->
+          <div data-hud hidden class="pointer-events-none absolute inset-0 flex flex-col justify-between p-3 font-mono text-[11px] text-ice/90 sm:p-4 sm:text-xs">
+            <div class="flex items-start justify-between gap-3">
+              <span class="inline-flex items-center gap-2 rounded-md bg-alert px-2 py-1 font-sans text-xs font-bold tracking-wide text-abyss"><span class="live-dot text-abyss"></span>LIVE</span>
+              <span class="rounded-md bg-abyss/60 px-2 py-1" data-hud-clock>00:00:00</span>
+            </div>
+            <div class="flex items-end justify-between gap-3">
+              <dl class="grid grid-cols-3 gap-x-4 gap-y-0.5 rounded-md bg-abyss/60 px-3 py-2">
+                <dt class="text-ice/50">Depth</dt><dt class="text-ice/50">Heading</dt><dt class="text-ice/50">Pitch</dt>
+                <dd data-hud-depth>1,320.4 m</dd><dd data-hud-heading>214°</dd><dd data-hud-pitch>-2.1°</dd>
+              </dl>
+              <span class="hidden rounded-md bg-abyss/60 px-2 py-1 sm:block" data-hud-coords>6.3300° N, 114.1700° E</span>
+            </div>
+          </div>
+
+          <!-- Waiting for encoder -->
+          <div data-overlay="waiting" class="absolute inset-0 grid place-items-center overflow-hidden bg-abyss/85 p-6 text-center">
+            <div class="relative flex max-w-md flex-col items-center">
+              <span class="relative grid size-14 place-items-center text-warn" aria-hidden="true">
+                <span class="absolute inset-0 rounded-full border border-warn/40 motion-safe:animate-beacon"></span>
+                <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1a10 10 0 0 1 0-14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M19.1 4.9a10 10 0 0 1 0 14.2"/><circle cx="12" cy="12" r="2"/></svg>
+              </span>
+              <h2 class="mt-5 text-lg font-semibold">Waiting for your encoder</h2>
+              <p class="mt-2 text-sm leading-relaxed text-ice/65">Start streaming from OBS or your ROV encoder with the server and stream key on this page. The preview appears a few seconds after the first frames arrive.</p>
+            </div>
+          </div>
+
+          <!-- Player can't connect -->
+          <div data-overlay="error" hidden class="absolute inset-0 grid place-items-center bg-abyss/90 p-6 text-center">
+            <div class="flex max-w-md flex-col items-center">
+              <span class="grid size-14 place-items-center rounded-full bg-alert/10 text-alert" aria-hidden="true">
+                <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>
+              </span>
+              <h2 class="mt-5 text-lg font-semibold">Can't reach the media server</h2>
+              <p class="mt-2 text-sm leading-relaxed text-ice/65">The preview couldn't connect to the media server at <span class="font-mono text-ice/85">ws://localhost:3333</span>. Your stream may still be reaching viewers. Check that the server is running, then try again.</p>
+              <button type="button" data-retry class="btn btn-secondary mt-5">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></svg>
+                Retry connection
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stream stats -->
+        <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <!-- Stat values use the logo colours: Electric Cyan on dark, Signature Blue on light. -->
+          <div class="panel px-4 py-3"><dt class="eyebrow-stat">Uptime</dt><dd class="mt-1 font-mono text-lg text-electric light:text-signature" data-stat="uptime">—</dd></div>
+          <div class="panel px-4 py-3"><dt class="eyebrow-stat">Bitrate</dt><dd class="mt-1 font-mono text-lg text-electric light:text-signature" data-stat="bitrate">—</dd></div>
+          <div class="panel px-4 py-3"><dt class="eyebrow-stat">Resolution</dt><dd class="mt-1 font-mono text-lg text-electric light:text-signature" data-stat="resolution">—</dd></div>
+          <div class="panel px-4 py-3"><dt class="eyebrow-stat">Watching</dt><dd class="mt-1 font-mono text-lg text-electric light:text-signature" data-stat="viewers">—</dd></div>
+        </dl>
+      </div>
+      <!-- ▲ app-stream-player -->
+
+      <!-- ▼ app-session-panel -->
+      <aside class="panel flex flex-col gap-7 self-start p-5 sm:p-6" aria-labelledby="session-title">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h2 id="session-title" class="panel-title">Session</h2>
+            <p class="mt-0.5 text-sm text-ice/55" data-started>Started at —</p>
+          </div>
+          <span data-session-status class="pill pill-warn"></span>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-semibold">Encoder settings</h3>
+          <p class="mt-0.5 text-[13px] text-ice/50">Paste these into OBS or your ROV encoder.</p>
+          <div class="mt-4 space-y-4">
+            <div>
+              <span class="field-label" id="rtmp-label">Server</span>
+              <div class="value-box mt-1.5">
+                <span class="min-w-0 flex-1 truncate" data-value="rtmp" aria-labelledby="rtmp-label"></span>
+                <button type="button" class="btn btn-ghost btn-sm btn-icon" data-copy="rtmp" aria-label="Copy server address" data-tip="Copy server address"><svg data-copy-icon class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg data-copied-icon hidden class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+              </div>
+            </div>
+            <div>
+              <span class="field-label" id="key-label">Stream key</span>
+              <div class="value-box mt-1.5">
+                <span class="min-w-0 flex-1 break-all" data-value="key" aria-labelledby="key-label"></span>
+                <button type="button" class="btn btn-ghost btn-sm btn-icon" data-reveal aria-pressed="false" aria-label="Show stream key" data-tip="Show key"><svg data-eye class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg><svg data-eye-off hidden class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg></button>
+                <button type="button" class="btn btn-ghost btn-sm btn-icon" data-copy="key" aria-label="Copy stream key" data-tip="Copy stream key"><svg data-copy-icon class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg data-copied-icon hidden class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+              </div>
+              <p class="mt-1.5 text-xs leading-relaxed text-ice/45">Keep this private. Anyone with the key can stream to this session.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="border-t border-ice/[0.07] pt-6">
+          <h3 class="text-sm font-semibold">Identifiers</h3>
+          <dl class="mt-3 space-y-3 text-[13px]">
+            <div>
+              <dt class="text-ice/50">Session ID</dt>
+              <dd class="mt-1 flex items-center gap-2">
+                <span class="min-w-0 flex-1 truncate font-mono text-ice/85" data-value="session"></span>
+                <button type="button" class="btn btn-ghost btn-sm btn-icon" data-copy="session" aria-label="Copy session ID" data-tip="Copy session ID"><svg data-copy-icon class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg data-copied-icon hidden class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+              </dd>
+            </div>
+            <div>
+              <dt class="text-ice/50">Stream name</dt>
+              <dd class="mt-1 flex items-center gap-2">
+                <span class="min-w-0 flex-1 truncate font-mono text-ice/85" data-value="stream"></span>
+                <button type="button" class="btn btn-ghost btn-sm btn-icon" data-copy="stream" aria-label="Copy stream name" data-tip="Copy stream name"><svg data-copy-icon class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg data-copied-icon hidden class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <button type="button" data-end class="btn btn-danger w-full">
+          <svg class="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+          End session
+        </button>
+      </aside>
+      <!-- ▲ app-session-panel -->
+    </section>
+    <!-- ▲ State: session open -->
+  </main>
+
+  <!-- ▼ End session confirmation -->
+  <dialog data-end-dialog class="dialog" aria-labelledby="end-title">
+    <form method="dialog" class="p-6">
+      <h2 id="end-title" class="text-lg font-semibold">End this session?</h2>
+      <p class="mt-2 text-sm leading-relaxed text-ice/65">Your stream stops for everyone watching and this stream key stops working. You can start a new session at any time.</p>
+      <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <button value="cancel" class="btn btn-secondary" autofocus>Keep streaming</button>
+        <button value="end" class="btn btn-danger">End session</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ▼ Prototype-only: switch between session states for review. Remove for production. -->
+  <aside data-proto hidden aria-label="Prototype state" class="fixed bottom-4 left-4 z-50 flex items-center gap-1 rounded-xl border border-dashed border-ice/20 bg-abyss/90 p-1.5 text-xs shadow-xl backdrop-blur">
+    <span class="px-2 text-ice/50">Prototype state</span>
+    <button type="button" class="btn btn-sm btn-ghost aria-pressed:bg-ice/10 aria-pressed:text-ice" data-proto-state="waiting">Waiting</button>
+    <button type="button" class="btn btn-sm btn-ghost aria-pressed:bg-ice/10 aria-pressed:text-ice" data-proto-state="live">Live</button>
+    <button type="button" class="btn btn-sm btn-ghost aria-pressed:bg-ice/10 aria-pressed:text-ice" data-proto-state="error">Player error</button>
+  </aside>
+
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/feed.js"></script>
+  <script src="assets/js/pilot.js"></script>
+</body>
+</html>

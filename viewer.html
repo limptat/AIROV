@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AIROV Platform · Fleet viewer</title>
+  <meta name="theme-color" content="#020A1C" />
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg" />
+  <script src="assets/js/theme.js"></script>
+  <link rel="stylesheet" href="assets/css/airov.css" />
+  <!-- Page: viewer.html  →  Angular: pages/fleet (FleetViewerPage). See README.md. -->
+</head>
+
+<body class="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
+
+  <!-- ▼ app-header -->
+  <header class="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-3 border-b border-ice/[0.07] bg-abyss/85 px-4 backdrop-blur-md max-lg:bg-abyss sm:gap-6 lg:px-6">
+    <a href="viewer.html" class="shrink-0 rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-electric">
+      <img src="assets/img/airov-symbol-reversed.svg" alt="AIROV" class="logo-for-dark h-[22px] w-auto sm:hidden" />
+      <img src="assets/img/airov-symbol.svg" alt="AIROV" class="logo-for-light h-[22px] w-auto sm:hidden" />
+      <img src="assets/img/airov-logo-reversed.svg" alt="AIROV" class="logo-for-dark h-[22px] w-auto max-sm:hidden" />
+      <img src="assets/img/airov-logo.svg" alt="AIROV" class="logo-for-light h-[22px] w-auto max-sm:hidden" />
+    </a>
+    <nav aria-label="Main" class="scroll-thin flex min-w-0 gap-1 self-stretch overflow-x-auto">
+      <a href="pilot.html" data-nav="pilot" data-roles="pilot" class="nav-link">Pilot</a>
+      <a href="viewer.html" data-nav="viewer" class="nav-link">Fleet</a>
+      <a href="vision.html" data-nav="vision" class="nav-link">Vision</a>
+    </nav>
+    <div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+      <div class="mode-switch mode-switch-compact" role="group" aria-label="Colour mode">
+        <button type="button" data-set-mode="light" aria-pressed="false" aria-label="Light mode" data-tip="Light mode">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <button type="button" data-set-mode="dark" aria-pressed="true" aria-label="Dark mode" data-tip="Dark mode">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+
+      <!-- ▼ app-user-menu -->
+      <div class="relative" data-user-menu>
+        <button type="button" class="user-chip" data-user-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu">
+          <span data-operator-avatar class="grid size-7 shrink-0 place-items-center rounded-full bg-sea text-xs font-semibold text-white" aria-hidden="true"></span>
+          <span data-operator-name class="hidden max-w-32 truncate text-sm font-medium md:block lg:max-w-40"></span>
+          <span class="sr-only md:hidden">Account menu</span>
+          <svg class="chevron hidden size-4 shrink-0 text-ice/50 transition-transform sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="user-menu" class="menu absolute top-full right-0 z-50 mt-2 w-64" role="menu" aria-label="Account" tabindex="-1" data-user-menu-panel hidden>
+          <!-- Name and Role: labels in one column, values lined up beside them -->
+          <dl class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 pt-3.5 pb-3">
+            <dt class="text-xs text-ice/55">Name</dt>
+            <dd data-operator-name class="truncate text-sm font-semibold"></dd>
+            <dt class="text-xs text-ice/55">Role</dt>
+            <dd>
+              <span class="inline-flex items-center gap-1.5 rounded-md border border-ice/10 bg-ice/[0.05] px-2 py-0.5 text-xs font-medium text-ice/85">
+                <span data-operator-role-icon class="contents"></span><span data-operator-role></span>
+              </span>
+            </dd>
+          </dl>
+          <div class="h-px bg-ice/[0.08]" role="separator"></div>
+          <div class="p-1.5">
+            <button type="button" role="menuitem" class="menu-item" data-sign-out>
+              <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+              Log out
+            </button>
+          </div>
+        </div>
+      </div>
+      <!-- ▲ app-user-menu -->
+    </div>
+  </header>
+  <!-- ▲ app-header -->
+
+  <main class="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px]">
+
+    <!-- ▼ app-fleet-globe -->
+    <!-- Below lg the globe sticks under the header while the stream list scrolls beneath it -->
+    <section data-globe-section class="globe-backdrop group/globe relative z-10 h-[62vh] min-h-[420px] overflow-hidden max-lg:sticky max-lg:top-16 lg:h-auto lg:min-h-0" aria-labelledby="fleet-title">
+      <!-- Light mode only: soft, natural clouds drifting slowly behind the globe, in two layers (styles in src/styles.css, .globe-clouds). -->
+      <div class="globe-clouds" aria-hidden="true"><div class="globe-clouds-far"></div><div class="globe-clouds-near"></div></div>
+      <canvas data-globe-gl class="pointer-events-none absolute inset-0 size-full" aria-hidden="true"></canvas>
+      <canvas data-globe class="absolute inset-0 size-full cursor-grab touch-none active:cursor-grabbing" role="img" aria-label="Globe showing the position of each live ROV stream"></canvas>
+
+      <!-- Keep the hint legible over the globe -->
+      <div class="pointer-events-none absolute inset-x-0 top-0 h-24 bg-linear-to-b from-abyss via-abyss/75 to-transparent" aria-hidden="true"></div>
+
+      <div data-globe-hint class="pointer-events-none absolute inset-x-4 top-4 text-center text-balance transition-[opacity,right] duration-300 group-data-comparing/globe:opacity-0 group-data-comparing/globe:duration-0 lg:inset-x-6 lg:top-6 xl:group-data-comparing/globe:right-[calc(22rem+1.5rem)] xl:group-data-comparing/globe:opacity-100 xl:group-data-comparing/globe:duration-300">
+        <!-- No visible title: the page is named for screen readers only. The hint is centred over the globe. While vehicle cards are open it
+             hides below xl (the globe beside the panel is too narrow for it) and, from xl, moves left to stay centred over the globe beside the panel. -->
+        <h1 id="fleet-title" class="sr-only">Fleet</h1>
+        <p class="text-sm text-ice/55">Every vehicle streaming now. Drag to rotate, or select one to watch.</p>
+      </div>
+
+      <div class="absolute right-4 bottom-4 flex flex-col gap-1.5 transition-[right] duration-300 group-data-comparing/globe:right-[calc(min(22rem,55%)+1rem)] lg:right-6 lg:bottom-6 lg:group-data-comparing/globe:right-[calc(min(22rem,55%)+1.5rem)]">
+        <button type="button" class="btn btn-secondary btn-sm btn-icon bg-abyss/70" data-zoom="in" aria-label="Zoom in">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm btn-icon bg-abyss/70" data-zoom="out" aria-label="Zoom out">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm btn-icon bg-abyss/70" data-zoom="reset" aria-label="Reset view">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+        </button>
+      </div>
+
+      <!-- Hover label -->
+      <div data-tooltip hidden class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-md border border-ice/10 bg-hull/95 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shadow-lg"></div>
+
+      <!-- ▼ Selected vehicles (compare panel)
+           Each vehicle you select opens a card in a panel docked on the right of the globe area, at every screen size. Cards stay
+           open until closed (their own X, or Clear all), so several vehicles can be compared. Up to 8 at once (MAX_COMPARE in
+           viewer.js); selecting a 9th shows a message asking to close one first.
+           The panel is 22rem wide, or 55% of the globe area when that is narrower (phones). The count and Clear all sit at the top,
+           the cards stack below, and the panel scrolls when they don't all fit. The globe slides left to stay centred beside it,
+           and the zoom controls move with it.
+           The panel is a size container: when it is at least 21rem wide each card's stats sit in three columns, so values line up
+           down the stack; when narrower they sit one per row.
+           Clear all is an icon button with its label as a tooltip, the same as Clear log in Vision's run panel.
+           Hovering a card highlights its badge on the globe and its row in the list, and the other way round.
+           Angular: <app-vehicle-compare [streams]="selected" (close) (clearAll) (watch)>, one <app-vehicle-card> per stream. -->
+      <div data-compare hidden class="@container absolute inset-y-0 right-0 z-20 flex w-[min(22rem,55%)] flex-col border-l border-ice/[0.07] bg-abyss/80 backdrop-blur-md transition-[opacity,translate] duration-300 starting:translate-x-8 starting:opacity-0 light:border-ice/12" role="region" aria-label="Selected vehicles">
+        <div class="flex min-h-[3.75rem] shrink-0 items-center justify-between gap-2 px-4 pt-4 pb-3">
+          <p data-compare-status aria-live="polite" class="min-w-0 text-[15px] leading-snug font-semibold text-ice @min-[21rem]:text-base"></p>
+          <button type="button" class="btn btn-ghost btn-sm btn-icon shrink-0" data-compare-clear hidden aria-label="Clear all" data-tip="Clear all"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/></svg></button>
+        </div>
+        <div data-compare-scroll class="min-h-0 flex-1 overflow-y-auto px-4 pb-4 [scrollbar-color:color-mix(in_srgb,var(--color-ice)_15%,transparent)_transparent] [scrollbar-width:thin]">
+          <div data-compare-row class="flex flex-col gap-3"></div>
+        </div>
+      </div>
+      <template data-card-template>
+        <article data-card class="panel p-3 transition-[border-color,box-shadow] data-active:border-electric/50 data-flash:ring-2 data-flash:ring-electric light:data-active:border-sea/50 light:data-flash:ring-sea">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h2 class="flex items-center gap-2 font-semibold"><span class="live-dot text-aqua" aria-hidden="true"></span><span class="truncate" data-c="name"></span></h2>
+              <p class="mt-0.5 truncate pl-4 text-[13px] text-ice/55" data-c="region"></p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm btn-icon -mt-1 -mr-1" data-c-close aria-label="Close vehicle details">
+              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <!-- Wide panel: three columns, so values line up down the stack. Narrow panel (phones): one stat per row.
+               Values use the logo colours: Electric Cyan on dark, Signature Blue on light. -->
+          <dl class="mt-2.5 space-y-1.5 border-t border-ice/[0.07] pt-2.5 text-[13px] light:border-ice/10 @min-[21rem]:grid @min-[21rem]:grid-cols-3 @min-[21rem]:gap-3 @min-[21rem]:space-y-0 @min-[21rem]:text-sm">
+            <div class="flex items-baseline justify-between gap-3 @min-[21rem]:block"><dt class="eyebrow-stat">Depth</dt><dd class="font-mono text-electric light:text-signature @min-[21rem]:mt-0.5" data-c="depth"></dd></div>
+            <div class="flex min-w-0 items-baseline justify-between gap-3 @min-[21rem]:block"><dt class="eyebrow-stat shrink-0">Pilot</dt><dd class="min-w-0 truncate text-electric light:text-signature @min-[21rem]:mt-0.5" data-c="pilot"></dd></div>
+            <div class="flex items-baseline justify-between gap-3 @min-[21rem]:block"><dt class="eyebrow-stat">Live for</dt><dd class="font-mono whitespace-nowrap text-electric light:text-signature @min-[21rem]:mt-0.5" data-c="uptime"></dd></div>
+          </dl>
+          <button type="button" class="btn btn-primary btn-sm mt-2.5 w-full" data-c-watch><svg class="size-3 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg>Watch stream</button>
+        </article>
+      </template>
+    </section>
+    <!-- ▲ app-fleet-globe -->
+
+    <!-- ▼ Sidebar: one flush, full-height side panel like the Vision run panel (no inset cards); sections are divided by a rule.
+         From lg the streams header (title + search) and Face detection stay put; only the stream list scrolls. -->
+    <aside class="flex min-h-0 flex-col border-t border-ice/[0.07] bg-trench/40 lg:overflow-hidden lg:border-t-0 lg:border-l">
+
+      <!-- ▼ app-stream-list -->
+      <section class="flex min-h-0 flex-col lg:flex-1" aria-labelledby="streams-title">
+        <div class="flex shrink-0 items-center justify-between gap-3 px-4 pt-4">
+          <h2 id="streams-title" class="panel-title">Active streams</h2>
+          <span class="pill pill-live"><span class="live-dot"></span><span data-results>10 live</span></span>
+        </div>
+        <div class="relative shrink-0 px-4 pt-3 pb-2">
+          <label for="stream-search" class="sr-only">Search streams</label>
+          <svg class="pointer-events-none absolute top-1/2 left-7 mt-0.5 size-4 -translate-y-1/2 text-ice/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="stream-search" type="search" data-search class="field pl-9" placeholder="Search vehicle, field or region" autocomplete="off" />
+        </div>
+        <!-- ▼ app-stream-filters
+             Region, Depth and Task menus: tick any number in each (a stream shows if it matches one ticked option in every menu
+             that has any ticked). A chip with one option shows its name, with more it shows a count. Each option shows how many
+             streams it would leave. The list, the live count and the globe follow the filters (and the search): vehicles that
+             don't match dim on the globe. The eraser clears the filters.
+             Angular: <app-stream-filters [(filters)]>, one CDK Menu (cdkMenuItemCheckbox) per filter. -->
+        <div class="flex shrink-0 flex-wrap items-center gap-1.5 px-4 pb-2" data-filters role="group" aria-label="Filter streams">
+          <div class="relative" data-filter="area">
+            <button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="filter-area" class="group inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-ice/12 bg-abyss/40 pr-2 pl-2.5 text-xs font-medium text-ice/70 transition-colors outline-offset-2 hover:border-ice/25 hover:text-ice focus-visible:outline-2 focus-visible:outline-electric aria-expanded:border-ice/25 aria-expanded:text-ice data-active:border-electric/60 data-active:bg-signature/30 data-active:text-ice light:border-ice/15 light:bg-trench light:data-active:border-sea/60 light:data-active:bg-sea/[0.08]">
+              <span data-filter-label>Region</span>
+              <svg class="size-3.5 shrink-0 text-ice/45 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div id="filter-area" data-menu-panel role="menu" aria-label="Region" tabindex="-1" hidden class="menu absolute top-full left-0 z-30 mt-1.5 w-60 p-1.5"></div>
+          </div>
+          <div class="relative" data-filter="depth">
+            <button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="filter-depth" class="group inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-ice/12 bg-abyss/40 pr-2 pl-2.5 text-xs font-medium text-ice/70 transition-colors outline-offset-2 hover:border-ice/25 hover:text-ice focus-visible:outline-2 focus-visible:outline-electric aria-expanded:border-ice/25 aria-expanded:text-ice data-active:border-electric/60 data-active:bg-signature/30 data-active:text-ice light:border-ice/15 light:bg-trench light:data-active:border-sea/60 light:data-active:bg-sea/[0.08]">
+              <span data-filter-label>Depth</span>
+              <svg class="size-3.5 shrink-0 text-ice/45 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div id="filter-depth" data-menu-panel role="menu" aria-label="Depth" tabindex="-1" hidden class="menu absolute top-full left-0 z-30 mt-1.5 w-60 p-1.5"></div>
+          </div>
+          <div class="relative" data-filter="task">
+            <button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="filter-task" class="group inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-ice/12 bg-abyss/40 pr-2 pl-2.5 text-xs font-medium text-ice/70 transition-colors outline-offset-2 hover:border-ice/25 hover:text-ice focus-visible:outline-2 focus-visible:outline-electric aria-expanded:border-ice/25 aria-expanded:text-ice data-active:border-electric/60 data-active:bg-signature/30 data-active:text-ice light:border-ice/15 light:bg-trench light:data-active:border-sea/60 light:data-active:bg-sea/[0.08]">
+              <span data-filter-label>Task</span>
+              <svg class="size-3.5 shrink-0 text-ice/45 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div id="filter-task" data-menu-panel role="menu" aria-label="Task" tabindex="-1" hidden class="menu absolute top-full left-0 z-30 mt-1.5 w-60 p-1.5"></div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm btn-icon ml-auto" data-filters-clear hidden aria-label="Clear filters" data-tip="Clear filters"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/></svg></button>
+        </div>
+        <!-- ▲ app-stream-filters -->
+        <ul data-stream-list class="scroll-thin flex flex-col gap-0.5 px-2 pb-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto"></ul>
+        <p data-empty hidden class="px-4 pt-2 pb-6 text-sm text-ice/55"></p>
+      </section>
+      <!-- ▲ app-stream-list -->
+
+      <!-- ▼ app-face-detection -->
+      <!-- Collapsible (closed by default): a slim strip across the top, inside the section, with a centred arrow opens it upwards.
+           The header keeps the title and the on/off switch. Its own background sets it apart from the stream list. -->
+      <section class="shrink-0 border-t border-ice/10 bg-hull/60 light:border-ice/12 light:bg-sea/[0.06]" aria-labelledby="fd-title">
+        <button type="button" class="group flex h-6 w-full cursor-pointer items-center justify-center text-ice/45 transition-colors outline-offset-[-2px] hover:bg-ice/[0.04] hover:text-electric focus-visible:outline-2 focus-visible:outline-electric light:hover:bg-sea/[0.06] light:hover:text-sea" data-fd-expand aria-expanded="false" aria-controls="fd-body" aria-label="Show face detection details" data-tip="Show details" data-tip-center>
+          <svg class="size-4 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+        </button>
+        <div class="px-4 pb-4">
+        <div class="flex items-center justify-between gap-4">
+          <h2 id="fd-title" class="panel-title">Face detection</h2>
+          <button type="button" role="switch" aria-checked="false" aria-labelledby="fd-title" class="toggle" data-fd-toggle><span aria-hidden="true" class="toggle-knob"></span><span class="toggle-off" aria-hidden="true">Off</span><span class="toggle-on" aria-hidden="true">On</span></button>
+        </div>
+        <div id="fd-body" data-fd-body hidden>
+          <p class="mt-1 text-[13px] leading-snug text-ice/55">Scan live streams for registered people.</p>
+          <dl class="mt-4 grid grid-cols-2 gap-3">
+            <div class="rounded-lg bg-ice/[0.04] px-3 py-2 light:bg-trench"><dt class="eyebrow-stat">Registered</dt><dd class="mt-0.5 font-mono text-lg text-electric light:text-signature" data-fd-registered>1</dd></div>
+            <div class="rounded-lg bg-ice/[0.04] px-3 py-2 light:bg-trench"><dt class="eyebrow-stat">Detected</dt><dd class="mt-0.5 font-mono text-lg text-electric light:text-signature" data-fd-detected>0</dd></div>
+          </dl>
+          <div data-fd-status class="mt-4 text-sm text-ice/55">Turn on detection to start scanning.</div>
+          <!-- Capped on lg so the fixed Face detection area never pushes the stream list out of view. -->
+          <ul data-fd-list class="scroll-thin mt-3 flex flex-col gap-2 lg:max-h-40 lg:overflow-y-auto"></ul>
+          <button type="button" class="btn btn-secondary btn-sm mt-4 w-full" data-fd-register>
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Register a face
+          </button>
+        </div>
+        </div>
+      </section>
+      <!-- ▲ app-face-detection -->
+    </aside>
+  </main>
+
+  <!-- ▼ Watch stream -->
+  <dialog data-watch-dialog class="dialog w-[min(76rem,calc(100vw-2rem))]" aria-labelledby="watch-title">
+    <div class="flex items-center justify-between gap-4 border-b border-ice/[0.07] px-5 py-4">
+      <div class="min-w-0">
+        <h2 id="watch-title" class="truncate text-lg font-semibold" data-w="name"></h2>
+        <p class="truncate text-sm text-ice/55" data-w="region"></p>
+      </div>
+      <div class="flex shrink-0 items-center gap-2">
+        <button type="button" class="btn btn-ghost btn-sm btn-icon" data-watch-close aria-label="Close stream">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="grid lg:grid-cols-[minmax(0,1fr)_17rem]">
+      <!-- ▼ app-stream-player -->
+      <div data-color-mode="dark" class="relative aspect-video bg-black">
+        <canvas data-watch-feed class="absolute inset-0 size-full"></canvas>
+        <div class="pointer-events-none absolute inset-0 flex flex-col justify-between p-3 font-mono text-[11px] text-ice/90 sm:p-4 sm:text-xs">
+          <div class="flex items-start justify-between gap-3">
+            <span class="inline-flex items-center gap-2 rounded-md bg-alert px-2 py-1 font-sans text-xs font-bold tracking-wide text-abyss"><span class="live-dot text-abyss"></span>LIVE</span>
+            <span class="rounded-md bg-abyss/60 px-2 py-1" data-w="clock"></span>
+          </div>
+          <div class="flex items-end justify-between gap-3">
+            <dl class="grid grid-cols-3 gap-x-4 gap-y-0.5 rounded-md bg-abyss/60 px-3 py-2">
+              <dt class="text-ice/50">Depth</dt><dt class="text-ice/50">Heading</dt><dt class="text-ice/50">Pitch</dt>
+              <dd data-w="depth"></dd><dd data-w="heading"></dd><dd data-w="pitch"></dd>
+            </dl>
+            <span class="hidden rounded-md bg-abyss/60 px-2 py-1 sm:block" data-w="coords"></span>
+          </div>
+        </div>
+      </div>
+      <!-- ▲ app-stream-player -->
+      <!-- Details panel: stream details (values in the logo colours, like the vehicle card), with the Analyse CTA pinned to the bottom. -->
+      <div class="flex min-h-0 flex-col">
+        <dl class="grid grid-cols-2 content-start gap-x-4 gap-y-4 p-5 text-sm lg:grid-cols-1">
+          <div><dt class="eyebrow-stat">Pilot</dt><dd class="mt-0.5 text-electric light:text-signature" data-w="pilot"></dd></div>
+          <div><dt class="eyebrow-stat">Field</dt><dd class="mt-0.5 text-electric light:text-signature" data-w="field"></dd></div>
+          <div><dt class="eyebrow-stat">Live for</dt><dd class="mt-0.5 font-mono text-electric light:text-signature" data-w="uptime"></dd></div>
+          <div><dt class="eyebrow-stat">Bitrate</dt><dd class="mt-0.5 font-mono text-electric light:text-signature" data-w="bitrate"></dd></div>
+          <div class="col-span-2 lg:col-span-1">
+            <dt class="eyebrow-stat">Stream ID</dt>
+            <dd class="mt-0.5 flex items-center gap-2">
+              <span class="min-w-0 flex-1 truncate font-mono text-[13px] text-ice/80" data-w="id"></span>
+              <button type="button" class="btn btn-ghost btn-sm btn-icon" data-w-copy aria-label="Copy stream ID" data-tip="Copy stream ID"><svg data-copy-icon class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg data-copied-icon hidden class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+            </dd>
+          </div>
+        </dl>
+        <div class="mt-auto px-5 pb-5">
+          <a href="vision.html" class="btn btn-primary btn-sm w-full" data-tip="Analyse in Vision" data-tip-up><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="1"/><path d="M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0"/></svg>Analyse</a>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ▼ Register a face -->
+  <dialog data-register-dialog class="dialog" aria-labelledby="register-title">
+    <form method="dialog" data-register-form class="p-6" novalidate>
+      <h2 id="register-title" class="text-lg font-semibold">Register a face</h2>
+      <p class="mt-1 text-sm text-ice/60">Detection looks for this person on every live stream.</p>
+      <div class="mt-5 space-y-4">
+        <div>
+          <label for="face-name" class="field-label">Name</label>
+          <input id="face-name" name="name" class="field mt-1.5" required autocomplete="off" placeholder="e.g. S. Lim" />
+          <p data-register-error hidden class="mt-1.5 text-sm text-alert">Enter a name to register this face.</p>
+        </div>
+        <div>
+          <label for="face-note" class="field-label">Role or note <span class="text-ice/40">(optional)</span></label>
+          <input id="face-note" name="note" class="field mt-1.5" autocomplete="off" placeholder="e.g. Saturation diver" />
+        </div>
+        <div>
+          <span class="field-label">Photo</span>
+          <label class="mt-1.5 flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-ice/20 bg-abyss/50 px-4 py-6 text-center text-sm text-ice/60 transition-colors hover:border-electric/60 hover:text-ice has-focus-visible:outline-2 has-focus-visible:outline-electric">
+            <svg class="size-6 text-ice/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+            <span data-photo-label>Choose a clear, front-facing photo</span>
+            <span class="text-xs text-ice/40">JPG or PNG</span>
+            <input type="file" name="photo" accept="image/*" class="sr-only" data-photo />
+          </label>
+        </div>
+      </div>
+      <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <button value="cancel" formnovalidate class="btn btn-secondary">Cancel</button>
+        <button value="register" class="btn btn-primary">Register face</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="assets/vendor/d3.min.js"></script>
+  <script src="assets/vendor/topojson-client.min.js"></script>
+  <script src="assets/vendor/land-50m.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/feed.js"></script>
+  <script src="assets/js/globe-gl.js"></script>
+  <script src="assets/js/viewer.js"></script>
+</body>
+</html>

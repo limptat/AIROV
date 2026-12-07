@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AIROV Platform · Vision</title>
+  <meta name="theme-color" content="#020A1C" />
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg" />
+  <script src="assets/js/theme.js"></script>
+  <link rel="stylesheet" href="assets/css/airov.css" />
+  <!-- Page: vision.html  →  Angular: pages/vision (VisionEditorPage). See README.md. -->
+</head>
+
+<body class="flex h-dvh flex-col overflow-hidden">
+
+  <!-- ▼ app-header -->
+  <header class="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-3 border-b border-ice/[0.07] bg-abyss/85 px-4 backdrop-blur-md sm:gap-6 lg:px-6">
+    <a href="viewer.html" class="shrink-0 rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-electric">
+      <img src="assets/img/airov-symbol-reversed.svg" alt="AIROV" class="logo-for-dark h-[22px] w-auto sm:hidden" />
+      <img src="assets/img/airov-symbol.svg" alt="AIROV" class="logo-for-light h-[22px] w-auto sm:hidden" />
+      <img src="assets/img/airov-logo-reversed.svg" alt="AIROV" class="logo-for-dark h-[22px] w-auto max-sm:hidden" />
+      <img src="assets/img/airov-logo.svg" alt="AIROV" class="logo-for-light h-[22px] w-auto max-sm:hidden" />
+    </a>
+    <nav aria-label="Main" class="scroll-thin flex min-w-0 gap-1 self-stretch overflow-x-auto">
+      <a href="pilot.html" data-nav="pilot" data-roles="pilot" class="nav-link">Pilot</a>
+      <a href="viewer.html" data-nav="viewer" class="nav-link">Fleet</a>
+      <a href="vision.html" data-nav="vision" class="nav-link">Vision</a>
+    </nav>
+    <div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+      <div class="mode-switch mode-switch-compact" role="group" aria-label="Colour mode">
+        <button type="button" data-set-mode="light" aria-pressed="false" aria-label="Light mode" data-tip="Light mode">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <button type="button" data-set-mode="dark" aria-pressed="true" aria-label="Dark mode" data-tip="Dark mode">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+
+      <!-- ▼ app-user-menu -->
+      <div class="relative" data-user-menu>
+        <button type="button" class="user-chip" data-user-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu">
+          <span data-operator-avatar class="grid size-7 shrink-0 place-items-center rounded-full bg-sea text-xs font-semibold text-white" aria-hidden="true"></span>
+          <span data-operator-name class="hidden max-w-32 truncate text-sm font-medium md:block lg:max-w-40"></span>
+          <span class="sr-only md:hidden">Account menu</span>
+          <svg class="chevron hidden size-4 shrink-0 text-ice/50 transition-transform sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="user-menu" class="menu absolute top-full right-0 z-50 mt-2 w-64" role="menu" aria-label="Account" tabindex="-1" data-user-menu-panel hidden>
+          <!-- Name and Role: labels in one column, values lined up beside them -->
+          <dl class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 pt-3.5 pb-3">
+            <dt class="text-xs text-ice/55">Name</dt>
+            <dd data-operator-name class="truncate text-sm font-semibold"></dd>
+            <dt class="text-xs text-ice/55">Role</dt>
+            <dd>
+              <span class="inline-flex items-center gap-1.5 rounded-md border border-ice/10 bg-ice/[0.05] px-2 py-0.5 text-xs font-medium text-ice/85">
+                <span data-operator-role-icon class="contents"></span><span data-operator-role></span>
+              </span>
+            </dd>
+          </dl>
+          <div class="h-px bg-ice/[0.08]" role="separator"></div>
+          <div class="p-1.5">
+            <button type="button" role="menuitem" class="menu-item" data-sign-out>
+              <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+              Log out
+            </button>
+          </div>
+        </div>
+      </div>
+      <!-- ▲ app-user-menu -->
+    </div>
+  </header>
+  <!-- ▲ app-header -->
+
+  <main class="flex min-h-0 flex-1 flex-col">
+  <h1 class="sr-only">Vision workflow editor</h1>
+
+  <!-- ▼ app-editor-toolbar -->
+  <div data-editor-toolbar class="relative z-20 flex h-14 shrink-0 items-center gap-2 border-b border-ice/[0.07] bg-trench/60 px-3 lg:gap-3 lg:px-4">
+    <div class="flex min-w-0 items-center gap-2">
+      <label for="wf-name" class="sr-only">Workflow name</label>
+      <!-- From lg (sidebar visible) the name lines up with the sidebar content below: x 12px, width 263px (= 288px sidebar − 1px border − 2 × 12px padding). -->
+      <div class="relative lg:-ml-1">
+        <!-- Hover reveal: outline + "Click to rename" tip on hover. The Save CTA appears once the name changes; only the CTA (or Enter) saves, Esc cancels. -->
+        <input id="wf-name" data-wf-name class="peer h-9 w-44 min-w-0 cursor-text truncate rounded-md border border-transparent bg-transparent py-0 pr-10 pl-2.5 text-[15px] font-semibold text-ice outline-none transition-colors hover:border-ice/25 hover:bg-ice/[0.05] focus:border-electric focus:bg-abyss/60 data-[dirty]:border-ice/30 data-[dirty]:bg-abyss/60 sm:w-60 lg:w-[263px] light:hover:border-ice/30 light:hover:bg-ice/[0.03]" />
+        <span role="tooltip" class="pointer-events-none absolute top-full left-0 z-50 mt-1.5 hidden rounded-md bg-ice px-2 py-1 text-xs font-medium whitespace-nowrap text-abyss shadow-lg shadow-shade/30 peer-hover:block peer-focus:hidden peer-data-[dirty]:hidden">Click to rename</span>
+        <button type="button" data-name-btn hidden aria-label="Save name" data-tip="Save name"
+          class="absolute top-1/2 right-1 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-md bg-sea text-white shadow-md shadow-sea/30 transition-colors outline-offset-1 hover:bg-[#0A78F2] active:bg-[#0560C9] focus-visible:outline-2 focus-visible:outline-electric disabled:cursor-not-allowed disabled:opacity-50">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Canvas tools are centred over the canvas (not the whole toolbar) by vision.js; they follow it when the run panel opens or closes. -->
+    <div data-canvas-tools class="mx-auto hidden items-center gap-1 md:flex" role="toolbar" aria-label="Canvas">
+      <button type="button" class="btn btn-ghost btn-sm btn-icon" data-undo aria-label="Undo" data-tip="Undo (Ctrl+Z)">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+      </button>
+      <button type="button" class="btn btn-ghost btn-sm btn-icon" data-redo aria-label="Redo" data-tip="Redo (Ctrl+Shift+Z)">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+      </button>
+      <span class="mx-1 h-5 w-px bg-ice/10" aria-hidden="true"></span>
+      <button type="button" class="btn btn-ghost btn-sm btn-icon" data-zoom="out" aria-label="Zoom out">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+      </button>
+      <span data-zoom-label class="w-12 text-center font-mono text-xs text-ice/70">100%</span>
+      <button type="button" class="btn btn-ghost btn-sm btn-icon" data-zoom="in" aria-label="Zoom in">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button type="button" class="btn btn-ghost btn-sm" data-zoom="fit">Fit</button>
+    </div>
+
+    <!-- While the run panel is open, vision.js widens this group so Run lines up with the panel's "Run" title below; Publish and the panel toggle sit on the right. -->
+    <div data-toolbar-actions class="ml-auto flex shrink-0 items-center gap-2">
+      <button type="button" class="btn btn-primary btn-sm" data-run>
+        <!-- Run uses a lightning bolt ("execute"); the play triangle is kept for watching video. -->
+        <svg class="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" data-run-icon><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+        <span data-run-label>Run</span>
+      </button>
+      <!-- Publish carries the publish status like the Save button: "✓ Published" (teal) or "● Unpublished" (amber dot). -->
+      <button type="button" class="btn btn-secondary btn-sm hidden sm:inline-flex data-[state=published]:text-aqua" data-publish>Publish</button>
+      <button type="button" class="btn btn-ghost btn-sm btn-icon hidden lg:inline-flex" data-panel-toggle aria-pressed="true" aria-label="Show run panel" data-tip="Hide run panel">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
+      </button>
+    </div>
+  </div>
+  <!-- ▲ app-editor-toolbar -->
+
+  <p class="border-b border-ice/[0.07] bg-warn/10 px-4 py-2 text-[13px] text-warn lg:hidden">The workflow editor is designed for larger screens. The library and run panel appear from 1024 px wide.</p>
+
+  <div class="flex min-h-0 flex-1">
+
+    <!-- ▼ app-vision-sidebar -->
+    <aside class="hidden w-[288px] shrink-0 flex-col border-r border-ice/[0.07] bg-trench/40 lg:flex" aria-label="Library">
+      <div class="flex gap-3.5 border-b border-ice/[0.07] px-3" role="tablist" aria-label="Sidebar">
+        <button type="button" role="tab" class="tab" aria-selected="true" aria-controls="tab-workflows" data-side-tab="workflows">Workflows</button>
+        <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="tab-models" data-side-tab="models">Models</button>
+        <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="tab-faces" data-side-tab="faces">Faces</button>
+        <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="tab-events" data-side-tab="events">Events</button>
+      </div>
+
+      <div id="tab-workflows" role="tabpanel" class="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto" data-side-panel="workflows">
+        <div class="p-3">
+          <button type="button" class="btn btn-secondary btn-sm w-full border-dashed" data-new-workflow>
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            New workflow
+          </button>
+          <ul data-workflow-list class="mt-2 flex flex-col gap-0.5"></ul>
+        </div>
+        <div class="border-t border-ice/[0.07] p-3">
+          <h2 class="px-1 text-sm font-semibold">Node library</h2>
+          <p class="mt-0.5 px-1 text-xs text-ice/45">Click to add, or drag onto the canvas.</p>
+          <div class="relative mt-3">
+            <label for="node-search" class="sr-only">Search nodes</label>
+            <svg class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ice/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="node-search" type="search" class="field h-9 pl-9" placeholder="Search nodes" data-node-search autocomplete="off" />
+          </div>
+          <div data-library class="mt-2 flex flex-col"></div>
+        </div>
+      </div>
+
+      <div id="tab-models" role="tabpanel" hidden class="scroll-thin min-h-0 flex-1 overflow-y-auto p-3" data-side-panel="models">
+        <ul data-model-list class="flex flex-col gap-2"></ul>
+      </div>
+      <div id="tab-faces" role="tabpanel" hidden class="scroll-thin min-h-0 flex-1 overflow-y-auto p-3" data-side-panel="faces">
+        <ul data-face-list class="flex flex-col gap-2"></ul>
+        <a href="viewer.html" class="btn btn-secondary btn-sm mt-3 w-full">Register faces in Fleet viewer</a>
+      </div>
+      <div id="tab-events" role="tabpanel" hidden class="scroll-thin min-h-0 flex-1 overflow-y-auto p-3" data-side-panel="events">
+        <ul data-event-list class="flex flex-col gap-2"></ul>
+      </div>
+    </aside>
+    <!-- ▲ app-vision-sidebar -->
+
+    <!-- ▼ app-workflow-canvas -->
+    <section data-canvas class="canvas-grid relative min-w-0 flex-1 touch-none overflow-hidden outline-none select-none" tabindex="0" aria-label="Workflow canvas. Drag the background to pan, hold Ctrl and scroll to zoom, press Delete to remove the selected item.">
+      <div data-viewport class="absolute top-0 left-0 origin-top-left">
+        <svg data-edges class="absolute top-0 left-0 overflow-visible" width="1" height="1" aria-hidden="true"></svg>
+        <div data-nodes></div>
+      </div>
+
+      <div data-canvas-empty hidden class="pointer-events-none absolute inset-0 grid place-items-center p-6 text-center">
+        <div class="max-w-sm">
+          <h2 class="text-lg font-semibold">This workflow is empty</h2>
+          <p class="mt-2 text-sm text-ice/60">Add an input from the node library, then connect a model and an output.</p>
+        </div>
+      </div>
+
+      <p class="pointer-events-none absolute bottom-4 left-4 hidden text-xs text-ice/40 xl:block">Drag the background to pan. Hold Ctrl and scroll to zoom.</p>
+
+      <!-- Minimap -->
+      <div class="absolute right-4 bottom-4 hidden h-32 w-52 overflow-hidden rounded-xl border border-ice/10 bg-trench/90 shadow-xl sm:block">
+        <svg data-minimap class="size-full cursor-pointer" aria-label="Minimap" role="img"></svg>
+      </div>
+
+      <!-- Workflow type floats at the canvas's top left, matching the Save CTA on the right. It is editable: click it (or Enter / ↓)
+           to open a menu of types, with the current one ticked. Under the list, a field ("Enter new type") takes any type: Enter (or the tick)
+           uses it, and it joins the list for the rest of the session. A change marks the workflow unsaved, and Undo puts it back.
+           Angular: <app-workflow-type [type] (typeChange)> with a CDK Menu (cdkMenuItemRadio) and a small form for a new type. -->
+      <div data-wf-type data-canvas-ui class="absolute top-4 left-4 z-10">
+        <button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="wf-type-menu" data-tip="Change type"
+          class="group inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-ice/10 bg-trench/90 pr-2 pl-3 text-xs text-ice/60 shadow-xl shadow-shade/30 backdrop-blur transition-colors outline-offset-2 hover:border-ice/25 hover:bg-hull hover:text-ice focus-visible:outline-2 focus-visible:outline-electric aria-expanded:border-ice/25 aria-expanded:bg-hull aria-expanded:text-ice aria-expanded:after:hidden light:border-ice/15 light:hover:border-ice/30">
+          <span class="sr-only">Workflow type: </span><span data-wf-kind></span>
+          <svg class="size-3.5 shrink-0 text-ice/45 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="wf-type-menu" data-menu-panel tabindex="-1" hidden class="menu absolute top-full left-0 mt-2 w-60 p-1.5">
+          <div data-type-list role="menu" aria-label="Workflow type"></div>
+          <form data-type-other class="mt-1.5 border-t border-ice/[0.08] px-1 pt-2.5 pb-1 light:border-ice/12" novalidate>
+            <label for="wf-type-other" class="sr-only">New workflow type</label>
+            <!-- Same as the workflow name field: the tick sits inside the field on the right and appears once something is typed. -->
+            <div class="relative">
+              <input id="wf-type-other" name="other" data-menu-input maxlength="40" autocomplete="off" placeholder="Enter new type" class="field h-9 pr-10 pl-2.5 text-[13px]" />
+              <button type="submit" data-other-btn hidden aria-label="Use this type" data-tip="Use type"
+                class="absolute top-1/2 right-1 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-md bg-sea text-white shadow-md shadow-sea/30 transition-colors outline-offset-1 hover:bg-[#0A78F2] active:bg-[#0560C9] focus-visible:outline-2 focus-visible:outline-electric">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Save CTA floats at the canvas's top right and carries the save status: "✓ Saved" or "● Unsaved" (amber dot). -->
+      <button type="button" data-save data-canvas-ui class="btn btn-secondary btn-sm absolute top-4 right-4 z-10 bg-trench/90 shadow-xl shadow-shade/30 backdrop-blur hover:bg-hull data-[state=saved]:text-aqua">Save</button>
+    </section>
+    <!-- ▲ app-workflow-canvas -->
+
+    <!-- ▼ app-run-panel -->
+    <aside data-run-panel class="hidden w-[380px] shrink-0 flex-col border-l border-ice/[0.07] bg-trench/40 lg:flex" aria-labelledby="run-title">
+      <!-- Panel header: title with the last run underneath, Auto-run on the right. -->
+      <div class="flex items-center justify-between gap-3 px-4 pt-4">
+        <div class="min-w-0">
+          <h2 id="run-title" class="panel-title">Run</h2>
+          <p data-run-summary class="mt-0.5 truncate text-xs text-ice/50">Not run yet</p>
+        </div>
+        <!-- Labelled toggle (.toggle): "Auto" sits inside the track and swaps sides as the knob slides. -->
+        <button type="button" role="switch" aria-checked="false" aria-label="Auto-run" class="toggle" data-auto data-tip="Auto-run: run the workflow after each change">
+          <span aria-hidden="true" class="toggle-knob"></span>
+          Auto
+        </button>
+      </div>
+      <div class="mt-2 flex gap-5 border-b border-ice/[0.07] px-4" role="tablist" aria-label="Run output">
+        <button type="button" role="tab" class="tab" aria-selected="false" data-run-tab="stream">Stream</button>
+        <button type="button" role="tab" class="tab" aria-selected="false" data-run-tab="results">Results <span data-results-count class="rounded-full bg-ice/10 px-1.5 font-mono text-[11px]">0</span></button>
+        <button type="button" role="tab" class="tab" aria-selected="true" data-run-tab="log">Log <span data-log-count class="rounded-full bg-ice/10 px-1.5 font-mono text-[11px]">0</span></button>
+      </div>
+
+      <div role="tabpanel" hidden data-run-view="stream" class="scroll-thin min-h-0 flex-1 overflow-y-auto p-4"></div>
+      <div role="tabpanel" hidden data-run-view="results" class="scroll-thin min-h-0 flex-1 overflow-y-auto p-4"></div>
+      <div role="tabpanel" data-run-view="log" class="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+        <div class="mb-3 flex items-center justify-between">
+          <span class="text-xs text-ice/50" data-log-meta>No entries</span>
+          <button type="button" class="btn btn-ghost btn-sm btn-icon" data-log-clear aria-label="Clear log" data-tip="Clear log"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/></svg></button>
+        </div>
+        <ol data-log class="flex flex-col gap-2"></ol>
+      </div>
+    </aside>
+    <!-- ▲ app-run-panel -->
+  </div>
+  </main>
+
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/feed.js"></script>
+  <script src="assets/js/vision.js"></script>
+</body>
+</html>

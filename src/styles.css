@@ -1,0 +1,461 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   AIROV — design tokens and shared components (Tailwind CSS v4)
+
+   This file is the single source of styles for every page.
+   Build:  npm run build   (writes assets/css/airov.css)
+   Watch:  npm run dev
+
+   Colour modes: dark (default) and light. assets/js/theme.js sets
+   data-color-mode="dark" | "light" on <html>; the colour tokens below are
+   swapped under that attribute, so every bg-*, text-*, border-* utility
+   follows the mode without extra classes. Put data-color-mode="dark" on an
+   element to keep it dark in light mode (video players do this).
+   Use the light: variant for the rare one-off tweak (e.g. light:bg-sea/10).
+
+   Angular: copy this file to src/styles.css. Change the @source lines to
+   point at your templates (e.g. @source "./app";) and the font URLs to
+   wherever you place the font files (e.g. /fonts/…).
+   ────────────────────────────────────────────────────────────────────────── */
+
+@import "tailwindcss" source(none);
+
+@source "../*.html";
+@source "../assets/js";
+
+/* light: applies in light mode, but not inside an element forced to dark. */
+@custom-variant light (&:where([data-color-mode="light"], [data-color-mode="light"] *):not(:where([data-color-mode="dark"], [data-color-mode="dark"] *)));
+
+/* Fonts are self-hosted so the prototype works offline. Paths are relative to assets/css/. */
+@font-face {
+  font-family: "Archivo";
+  src: url("../fonts/archivo-variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../fonts/jetbrains-mono-variable.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+/* Colour tokens — dark-mode values. Light-mode values are in @layer base below.
+   "static" keeps every token in the CSS, because data.js refers to them as var(--color-…). */
+@theme static {
+  /* AIROV brand palette */
+  --color-signature: #00338F;  /* AIROV Signature Blue */
+  --color-sea: #026BE3;        /* Sea Blue — primary actions, image data */
+  --color-electric: #00CCFF;   /* Electric Cyan — focus, selection, signal */
+  --color-aqua: #45D6C5;       /* Aqua Teal — live / healthy, telemetry data */
+  --color-ice: #EAF2F5;        /* Ice White — text, and hairlines / tints at low opacity */
+
+  /* Deep-ocean surfaces (Signature Blue, darkened) */
+  --color-abyss: #020A1C;      /* page background */
+  --color-trench: #051632;     /* panels */
+  --color-hull: #0A2049;       /* raised controls, nodes */
+
+  /* Functional colours */
+  --color-warn: #F5B544;       /* warnings, prediction data */
+  --color-alert: #FF7A85;      /* errors, destructive actions */
+  --color-mist: #8FA3BF;       /* QC data, neutral metadata */
+  --color-shade: #000;         /* drop shadows */
+}
+
+@theme {
+  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Login: one sonar ping on load. Ring diameter = 2 × reveal radius. */
+  --animate-sonar: sonar 3.4s cubic-bezier(0.3, 0.45, 0.4, 1) 0.25s both;
+  --animate-reveal: reveal 3.4s cubic-bezier(0.3, 0.45, 0.4, 1) 0.25s both;
+  /* Live markers and status dots */
+  --animate-beacon: beacon 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  /* Data flowing along a running edge */
+  --animate-flow: flow 0.8s linear infinite;
+
+  @keyframes sonar {
+    0%   { transform: translate(-50%, -50%) scale(0); opacity: 0.95; }
+    65%  { opacity: 0.4; }
+    100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+  }
+  @keyframes reveal {
+    0%     { --reveal: 0vmax; }
+    99.9%  { --reveal: 64vmax; }
+    100%   { --reveal: 400vmax; }
+  }
+  @keyframes beacon {
+    0%   { transform: scale(1); opacity: 0.7; }
+    100% { transform: scale(3); opacity: 0; }
+  }
+
+  @keyframes flow {
+    to { stroke-dashoffset: -16; }
+  }
+}
+
+@property --reveal {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 400vmax;
+}
+
+@layer base {
+  html { color-scheme: dark; }
+
+  /* Light mode — Ice White page, white panels, Signature-navy text.
+     Accents are deepened so text and icons in them keep WCAG AA contrast on light surfaces. */
+  [data-color-mode="light"] {
+    color-scheme: light;
+    --color-ice: #0B1E3F;        /* text (Signature Blue, deepened) */
+    --color-abyss: #EAF2F5;      /* page background (Ice White) */
+    --color-trench: #FFFFFF;     /* panels */
+    --color-hull: #FFFFFF;       /* raised controls, nodes */
+    --color-electric: #0079A8;   /* focus, selection, signal */
+    --color-aqua: #00857A;       /* live / healthy: brighter, more saturated teal that still keeps 4.5:1 on white */
+    --color-warn: #875400;       /* warnings (4.5:1 even on its own pill tint) */
+    --color-alert: #C8323F;      /* errors, destructive actions */
+    --color-mist: #5A6E8A;       /* QC data, neutral metadata */
+    --color-shade: rgb(11 30 63 / 0.4);
+  }
+
+  /* Forced dark (video players): restores the dark tokens inside a light page. */
+  [data-color-mode="dark"] {
+    color-scheme: dark;
+    --color-ice: #EAF2F5;
+    --color-abyss: #020A1C;
+    --color-trench: #051632;
+    --color-hull: #0A2049;
+    --color-electric: #00CCFF;
+    --color-aqua: #45D6C5;
+    --color-warn: #F5B544;
+    --color-alert: #FF7A85;
+    --color-mist: #8FA3BF;
+    --color-shade: #000;
+    color: var(--color-ice);
+  }
+
+  body { @apply bg-abyss font-sans text-ice antialiased; }
+  ::selection { background: color-mix(in srgb, var(--color-electric) 30%, transparent); }
+  dialog::backdrop { background: rgb(2 10 28 / 0.72); backdrop-filter: blur(4px); }
+  [data-color-mode="light"] dialog::backdrop { background: rgb(11 30 63 / 0.32); }
+
+  /* No colour transitions while the mode switches, so everything changes at once. */
+  .mode-switching *, .mode-switching *::before, .mode-switching *::after { transition: none !important; }
+}
+
+@layer components {
+  /* Buttons */
+  .btn {
+    @apply inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold whitespace-nowrap transition-colors
+           outline-offset-2 focus-visible:outline-2 focus-visible:outline-electric
+           disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-sm { @apply h-8 gap-1.5 rounded-md px-3 text-[13px]; }
+  .btn-lg { @apply h-12 px-6 text-base; }
+  .btn-icon { @apply w-10 px-0; }
+  .btn-sm.btn-icon { @apply w-8; }
+  .btn-primary { @apply bg-sea text-white hover:bg-[#0A78F2] active:bg-[#0560C9]; }
+  .btn-secondary { @apply border border-ice/10 bg-ice/[0.06] text-ice hover:border-ice/20 hover:bg-ice/10 light:border-ice/15 light:bg-trench light:hover:border-ice/25 light:hover:bg-ice/[0.04]; }
+  .btn-ghost { @apply text-ice/70 hover:bg-ice/[0.06] hover:text-ice light:text-ice/80; }
+  .btn-danger { @apply border border-alert/35 bg-alert/10 text-alert hover:border-alert/60 hover:bg-alert/15; }
+
+  /* Surfaces */
+  .panel { @apply rounded-2xl border border-ice/[0.07] bg-trench light:border-ice/10 light:shadow-sm light:shadow-shade/10; }
+  .panel-title { @apply text-base font-semibold text-ice; }
+
+  /* Form fields */
+  .field {
+    @apply block h-10 w-full rounded-lg border border-ice/[0.14] bg-abyss/70 px-3 text-sm text-ice outline-none transition-[border-color,box-shadow]
+           placeholder:text-ice/35 hover:border-ice/25 focus:border-electric focus:ring-4 focus:ring-electric/15
+           aria-[invalid=true]:border-alert aria-[invalid=true]:ring-alert/15
+           light:border-ice/20 light:placeholder:text-ice/55 light:hover:border-ice/35;
+  }
+  .field-label { @apply block text-[13px] font-medium text-ice/70 light:text-ice/80; }
+
+  /* Read-only value with copy button (stream keys, IDs) */
+  /* Tooltip for icon-only buttons: put the text in data-tip. Same look as the Vision "Click to rename" tip
+     (light on dark, dark on light); shows below the button, aligned to its right edge, on hover or keyboard focus. */
+  [data-tip] { @apply relative; }
+  [data-tip]::after {
+    content: attr(data-tip);
+    @apply pointer-events-none absolute top-full right-0 z-50 mt-1.5 rounded-md bg-ice px-2 py-1 font-sans text-xs font-medium whitespace-nowrap text-abyss opacity-0 shadow-lg shadow-shade/30 transition-opacity;
+  }
+  [data-tip]:hover::after, [data-tip]:focus-visible::after { @apply opacity-100; }
+  [data-tip]:disabled::after { @apply hidden; } /* a greyed-out button would fade its tip too, so it shows none */
+  [data-tip][data-tip-center]::after { @apply right-auto left-1/2 -translate-x-1/2; } /* centred under wide controls */
+  [data-tip][data-tip-up]::after { @apply top-auto bottom-full mt-0 mb-1.5; } /* opens upwards, for controls near the bottom edge */
+
+  .value-box {
+    @apply flex min-h-10 items-center gap-2 rounded-lg border border-ice/[0.08] bg-abyss/60 py-1 pr-1 pl-3 font-mono text-[13px] text-ice light:border-ice/12;
+  }
+
+  /* Status pills */
+  .pill { @apply inline-flex h-7 items-center gap-2 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap; }
+  .pill-live { @apply border-aqua/30 bg-aqua/10 text-aqua; }
+  .pill-idle { @apply border-ice/12 bg-ice/[0.04] text-ice/70 light:text-ice/80; }
+  .pill-warn { @apply border-warn/30 bg-warn/10 text-warn; }
+  .pill-alert { @apply border-alert/30 bg-alert/10 text-alert; }
+
+  /* Live dot with beacon ring */
+  .live-dot { @apply relative inline-block size-2 shrink-0 rounded-full bg-current; }
+  .live-dot::after {
+    content: ""; @apply absolute inset-0 rounded-full bg-current motion-safe:animate-beacon;
+  }
+
+  /* App header navigation: full-height links; the current page gets full-strength text and an
+     underline on the header's bottom edge (Electric Cyan at night, Sea Blue by day), like .tab. */
+  .nav-link {
+    @apply relative flex h-full items-center rounded-lg px-3 text-[16px] font-medium whitespace-nowrap text-ice/60 transition-colors
+           outline-offset-[-12px] hover:text-ice focus-visible:outline-2 focus-visible:outline-electric
+           after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent after:transition-colors
+           hover:after:bg-ice/20
+           aria-[current=page]:text-ice aria-[current=page]:after:bg-electric
+           light:text-ice/72 light:aria-[current=page]:text-ice light:aria-[current=page]:after:bg-sea;
+  }
+
+  /* Tabs */
+  .tab {
+    @apply relative inline-flex h-10 cursor-pointer items-center gap-1.5 px-1 text-sm font-medium text-ice/55 transition-colors outline-offset-2
+           hover:text-ice focus-visible:outline-2 focus-visible:outline-electric
+           aria-selected:text-ice aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:-bottom-px aria-selected:after:h-0.5 aria-selected:after:rounded-full aria-selected:after:bg-electric
+           light:text-ice/68 light:aria-selected:after:bg-sea;
+  }
+
+  /* Toggle (role="switch"): a 24px pill with its label inside; the knob slides across and the label swaps sides.
+     Used for Vision "Auto" and Face detection "On/Off". Markup: <button role="switch" class="toggle"><span class="toggle-knob"></span>Label</button>.
+     For an On/Off label use <span class="toggle-off">Off</span><span class="toggle-on">On</span>. */
+  .toggle {
+    @apply relative inline-flex h-6 shrink-0 cursor-pointer items-center rounded-full border border-ice/15 bg-ice/10 pr-2.5 pl-[25px] text-[11px] font-medium whitespace-nowrap text-ice/70
+           transition-[padding,background-color,border-color,color] outline-offset-2 focus-visible:outline-2 focus-visible:outline-electric
+           aria-checked:border-aqua/50 aria-checked:bg-aqua/80 aria-checked:pr-[25px] aria-checked:pl-2.5 aria-checked:text-abyss
+           light:border-ice/20 light:bg-ice/15 light:aria-checked:border-aqua light:aria-checked:bg-aqua;
+  }
+  .toggle-knob {
+    @apply pointer-events-none absolute top-[3px] left-[3px] size-4 rounded-full bg-ice shadow transition-[left,background-color]
+           light:bg-white light:shadow-[0_1px_2px_rgb(11_30_63/0.35)];
+  }
+  .toggle[aria-checked="true"] .toggle-knob { @apply left-[calc(100%-19px)] bg-white; }
+  .toggle-on, .toggle-off { @apply min-w-[1.1rem] text-center; } /* same width for "On" and "Off" */
+  .toggle .toggle-on, .toggle[aria-checked="true"] .toggle-off { @apply hidden; }
+  .toggle[aria-checked="true"] .toggle-on { @apply inline-block; }
+
+  /* Colour-mode switch: two icon buttons, the current mode is pressed. Wired up by theme.js. */
+  .mode-switch {
+    @apply inline-flex shrink-0 items-center gap-0.5 rounded-full border border-ice/[0.08] bg-ice/[0.03] p-0.5 light:border-ice/12 light:bg-trench;
+  }
+  .mode-switch > button {
+    @apply grid size-7 cursor-pointer place-items-center rounded-full text-ice/55 transition-colors outline-offset-1
+           hover:text-ice focus-visible:outline-2 focus-visible:outline-electric
+           aria-pressed:bg-ice/10 aria-pressed:text-ice
+           light:text-ice/65 light:hover:text-ice light:aria-pressed:bg-sea light:aria-pressed:text-white;
+  }
+  /* In the app header on phones: one icon button for the other mode, to leave room for the nav. */
+  .mode-switch-compact { @apply max-sm:border-transparent max-sm:bg-transparent max-sm:p-0; }
+  .mode-switch-compact > button { @apply max-sm:size-8 max-sm:aria-pressed:hidden; }
+
+  /* Account button in the app header (avatar + name), opens the user menu */
+  /* Same height as .mode-switch (34px): a 28px avatar in 2px padding, like the switch's pressed button */
+  .user-chip {
+    @apply flex cursor-pointer items-center gap-2 rounded-full border border-ice/[0.08] bg-ice/[0.03] p-0.5 transition-colors outline-offset-2 sm:pr-2.5
+           hover:border-ice/15 hover:bg-ice/[0.06] focus-visible:outline-2 focus-visible:outline-electric
+           aria-expanded:border-ice/15 aria-expanded:bg-ice/[0.06]
+           light:border-ice/12 light:bg-trench light:hover:border-ice/20 light:aria-expanded:border-ice/20;
+  }
+  .user-chip[aria-expanded="true"] .chevron { @apply rotate-180; }
+
+  /* Dropdown menu (role="menu") and its items. Opens with a short fade; app.js handles keys and closing. */
+  .menu {
+    @apply rounded-xl border border-ice/10 bg-hull text-ice shadow-2xl shadow-shade/40 outline-none
+           transition-[opacity,translate] duration-150 ease-out starting:-translate-y-1 starting:opacity-0 motion-reduce:transition-none
+           light:border-ice/12 light:shadow-xl light:shadow-shade/25;
+  }
+  .menu-item {
+    @apply flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-ice/80 transition-colors outline-none
+           hover:bg-ice/[0.06] hover:text-ice focus-visible:bg-ice/[0.08] focus-visible:text-ice
+           light:text-ice/85;
+  }
+
+  /* Dialogs */
+  .dialog {
+    @apply m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-ice/10 bg-trench p-0 text-ice shadow-2xl shadow-shade/50;
+  }
+
+  /* Small helpers */
+  .eyebrow-stat { @apply text-xs text-ice/50 light:text-ice/65; }
+  /* Behind the Fleet globe. Dark: two layers of stars that drift a little as the globe turns
+     (viewer.js sets --sky-x / --sky-y). Light: a dot grid that fades toward the edges. */
+  .globe-backdrop {
+    background-color: var(--color-abyss);
+    background-image:
+      radial-gradient(ellipse 80% 80% at 50% 50%, transparent 55%, color-mix(in oklab, var(--color-abyss) 70%, transparent) 100%),
+      url("../img/stars-near.png"),
+      url("../img/stars-far.png");
+    background-size: auto, 768px 768px, 640px 640px;
+    background-position: center, calc(var(--sky-x, 0px) * 1.6) calc(var(--sky-y, 0px) * 1.6), var(--sky-x, 0px) var(--sky-y, 0px);
+
+    @variant light {
+      background-image:
+        radial-gradient(ellipse 70% 75% at 50% 50%, transparent 30%, var(--color-abyss) 100%),
+        radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--color-sea) 30%, transparent) 1px, transparent 1.5px);
+      background-size: auto, 22px 22px;
+      background-position: center, var(--sky-x, 0px) var(--sky-y, 0px);
+    }
+  }
+  /* Light mode: soft, subtle clouds drift slowly behind the Fleet globe, in two layers: low puffy clouds
+     (assets/img/clouds-near.png) and thin, wispy high clouds (clouds-far.png), slower, for depth. Both are mostly white
+     with only a faint shade, so they stay in the background. The images were rendered once from SVG fractal turbulence
+     (feTurbulence + feDisplacementMap) and are shown a little larger than saved, which their softness hides. Each tile repeats seamlessly left to right; a layer
+     is one tile wider than the view and slides left by one tile per loop, so the loop never shows a seam. The clouds fade in
+     and out at the left and right edges. Hidden in dark mode (stars there); still when reduced motion is asked for. */
+  .globe-clouds {
+    @apply pointer-events-none absolute inset-0 hidden overflow-hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+    @variant light { @apply block; }
+  }
+  .globe-clouds > * {
+    position: absolute; left: 0;
+    width: calc(100% + var(--tile));
+    height: var(--h);
+    background-repeat: repeat-x;
+    background-size: var(--tile) var(--h);
+    animation: cloud-drift var(--speed) linear infinite;
+  }
+  .globe-clouds-far  { --h: 140px; --tile: calc(var(--h) * 1400 / 300); --speed: 210s; top: 15%; opacity: 0.85; background-image: url("../img/clouds-far.png"); }
+  .globe-clouds-near { --h: 220px; --tile: calc(var(--h) * 1800 / 460); --speed: 130s; top: 50%; opacity: 0.9; background-image: url("../img/clouds-near.png"); }
+  @variant lg {
+    .globe-clouds-far  { --h: 220px; top: 12%; }
+    .globe-clouds-near { --h: 380px; top: 46%; }
+  }
+  @keyframes cloud-drift { to { translate: calc(var(--tile) * -1) 0; } }
+  .scroll-thin { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-ice) 15%, transparent) transparent; }
+
+  /* Logo that swaps with the mode: <img class="logo-for-dark"> + <img class="logo-for-light"> */
+  .logo-for-dark { display: block; }
+  .logo-for-light { display: none; }
+  [data-color-mode="light"] .logo-for-light { display: block; }
+  [data-color-mode="light"] .logo-for-dark { display: none; }
+}
+
+/* Secondary text set with text-ice/NN gets a little more opacity, so even small text keeps
+   at least 4.5:1 contrast on every surface it sits on (panels, raised controls, selected rows).
+   Same specificity as the utility and later in the layer, so hover:/aria-* variants still win.
+   Dark mode: only the faintest steps (35–45) are raised. */
+@layer utilities {
+  [class~="text-ice/35"] { color: color-mix(in oklab, var(--color-ice) 52%, transparent); }
+  [class~="text-ice/40"] { color: color-mix(in oklab, var(--color-ice) 54%, transparent); }
+  [class~="text-ice/45"] { color: color-mix(in oklab, var(--color-ice) 56%, transparent); }
+
+  /* Light mode: every step from 35 to 70 is raised. */
+  :where([data-color-mode="light"]) [class~="text-ice/35"]:not(:where([data-color-mode="dark"] *)) { color: color-mix(in oklab, var(--color-ice) 64%, transparent); }
+  :where([data-color-mode="light"]) [class~="text-ice/40"]:not(:where([data-color-mode="dark"] *)) { color: color-mix(in oklab, var(--color-ice) 65%, transparent); }
+  :where([data-color-mode="light"]) [class~="text-ice/45"]:not(:where([data-color-mode="dark"] *)) { color: color-mix(in oklab, var(--color-ice) 66%, transparent); }
+  :where([data-color-mode="light"]) [class~="text-ice/50"]:not(:where([data-color-mode="dark"] *)) { color: color-mix(in oklab, var(--color-ice) 67%, transparent); }
+  :where([data-color-mode="light"]) [class~="text-ice/55"]:not(:where([data-color-mode="dark"] *)) { color: color-mix(in oklab, var(--color-ice) 69%, transparent); }
+  :where([data-color-mode="light"]) [class~="text-ice/60"]:not(:where([data-color-mode="dark"] *)) { color: color-mix(in oklab, var(--color-ice) 72%, transparent); }
+  :where([data-color-mode="light"]) [class~="text-ice/65"]:not(:where([data-color-mode="dark"] *)) { color: color-mix(in oklab, var(--color-ice) 75%, transparent); }
+  :where([data-color-mode="light"]) [class~="text-ice/70"]:not(:where([data-color-mode="dark"] *)) { color: color-mix(in oklab, var(--color-ice) 78%, transparent); }
+}
+
+/* Login: the depth gradient behind the brand panel. */
+.brand-depth {
+  --depth-floor: rgb(0 51 143 / 0.65);
+  --depth-ping: rgb(2 107 227 / 0.18);
+  background:
+    radial-gradient(90% 70% at 10% 110%, var(--depth-floor), transparent 70%),
+    radial-gradient(50% 40% at var(--ping-x) var(--ping-y), var(--depth-ping), transparent 70%);
+}
+[data-color-mode="light"] .brand-depth {   /* same blues as dark mode, tuned for a light page */
+  --depth-floor: rgb(0 51 143 / 0.26);
+  --depth-ping: rgb(2 107 227 / 0.16);
+}
+
+/* Login: vehicles (sonar contacts) on the survey map. login.js pings one contact at a time,
+   a new one every 1.5 s, in random order: it adds .is-pinging, which plays the ping once (the dot
+   pops, a glow pulses out, a sonar ring spreads, then the dot fades). Contacts are hidden
+   between pings. Place each with --x / --y (and --mx / --my, --px / --py; see below).
+   --s sets its perspective size: contacts higher on the map are farther away, so smaller
+   (about 0.6); lower ones are nearer, so larger (about 1.25). The dot, glow and ring all scale.
+   <div class="sonar-dot" data-sonar-contact style="--x: 22%; --y: 26%; --s: 0.75">
+     <span class="sonar-dot-ring"></span><span class="sonar-dot-pulse"></span><span class="sonar-dot-core"></span>
+   </div> */
+/* Each contact can have three positions, so it stays clear of the logo and headline:
+   --px / --py on phones (short banner, logo only), --mx / --my on tablets (single column,
+   below 1024 px), --x / --y on desktop. Missing ones fall back to the next size up. */
+.sonar-dot {
+  position: absolute; pointer-events: none; scale: var(--s, 1);
+  left: var(--px, var(--mx, var(--x))); top: var(--py, var(--my, var(--y)));
+}
+@media (width >= 40rem) { .sonar-dot { left: var(--mx, var(--x)); top: var(--my, var(--y)); } }
+@media (width >= 64rem) { .sonar-dot { left: var(--x); top: var(--y); } }
+.sonar-dot > span {
+  position: absolute; top: 0; left: 0; display: block; translate: -50% -50%; border-radius: 9999px;
+  opacity: 0;
+}
+.sonar-dot.is-pinging > span { animation-duration: 1.5s; animation-iteration-count: 1; animation-fill-mode: both; }
+.sonar-dot-ring {
+  width: 20rem; height: 20rem;
+  border: 1px solid color-mix(in srgb, var(--color-electric) 55%, transparent);
+}
+.sonar-dot-pulse { width: 0.75rem; height: 0.75rem; background: var(--color-aqua); }
+.sonar-dot-core {
+  width: 0.75rem; height: 0.75rem; background: var(--color-aqua);
+  box-shadow: 0 0 0 6px rgb(69 214 197 / 0.16), 0 0 28px 6px rgb(69 214 197 / 0.45);
+}
+.is-pinging > .sonar-dot-ring  { animation-name: sonar-spread; animation-timing-function: cubic-bezier(0.2, 0.6, 0.35, 1); }
+.is-pinging > .sonar-dot-pulse { animation-name: dot-ping; animation-timing-function: cubic-bezier(0.2, 0.6, 0.3, 1); }
+.is-pinging > .sonar-dot-core  { animation-name: dot-contact; animation-timing-function: ease-out; }
+
+/* One ping, 1.5 s: 10% = 0.15 s */
+@keyframes sonar-spread {   /* ring spreads across the map */
+  0%   { transform: scale(0.04); opacity: 0.9; }
+  70%  { opacity: 0.25; }
+  100% { transform: scale(1); opacity: 0; }
+}
+@keyframes dot-ping {       /* glow pulses out */
+  0%        { transform: scale(1); opacity: 0.8; }
+  60%, 100% { transform: scale(5); opacity: 0; }
+}
+@keyframes dot-contact {    /* dot pops in, holds, fades out as the next contact appears */
+  0%   { opacity: 0; transform: scale(0.4); }
+  15%  { opacity: 1; transform: scale(1.35); }
+  30%  { opacity: 1; transform: scale(1); }
+  80%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+/* Login: contours appear as the sonar ping passes over them. */
+.bathymetry {
+  mask-image: radial-gradient(circle at var(--ping-x) var(--ping-y),
+    #000 calc(var(--reveal) - 160px), transparent var(--reveal));
+}
+[data-color-mode="light"] .bathymetry .contour-minor { stroke: #026BE3; stroke-opacity: 0.26; }
+[data-color-mode="light"] .bathymetry .contour-major { stroke: #00338F; stroke-opacity: 0.32; }
+
+/* Vision editor canvas grid */
+.canvas-grid {
+  background-color: var(--color-abyss);
+  background-image: radial-gradient(color-mix(in srgb, var(--color-ice) 9%, transparent) 1px, transparent 1.2px);
+  background-size: calc(var(--grid, 24px)) calc(var(--grid, 24px));
+  background-position: var(--grid-x, 0) var(--grid-y, 0);
+}
+[data-color-mode="light"] .canvas-grid {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-ice) 16%, transparent) 1px, transparent 1.2px);
+}
+
+/* Light mode: green live dots are graphics, not text, so they take an even brighter teal than the
+   text-safe --color-aqua (#00A08E, 3.3:1 on white, enough for a non-text mark). The dark dots in
+   red LIVE badges (.text-abyss) and anything inside a forced-dark player keep their colour. */
+:is(.pill-live, .text-aqua) .live-dot:not(.text-abyss):where([data-color-mode="light"] *):not(:where([data-color-mode="dark"] *)),
+.live-dot.text-aqua:where([data-color-mode="light"] *):not(:where([data-color-mode="dark"] *)) { color: #00A08E; }
+/* Same brighter teal for the login page's sonar contacts (also graphics), with a matching glow. */
+[data-color-mode="light"] :is(.sonar-dot-pulse, .sonar-dot-core) { background: #00A08E; }
+[data-color-mode="light"] .sonar-dot-core { box-shadow: 0 0 0 6px rgb(0 160 142 / 0.16), 0 0 28px 6px rgb(0 160 142 / 0.4); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bathymetry { animation: none; mask-image: none; }
+  .globe-clouds > * { animation: none; }   /* Fleet clouds shown still */
+  .sonar-ring, .sonar-dot-ring { display: none; }
+  .sonar-dot > span { animation: none; }
+  .sonar-dot > .sonar-dot-core { opacity: 1; }   /* contacts shown still, no pings */
+}

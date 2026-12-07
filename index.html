@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <script>
+    // Remembered sign-in ("Remember me for 14 days" on the login page): go straight in until it expires or the operator logs out.
+    try {
+      const kept = JSON.parse(localStorage.getItem('airov.operator'));
+      if (kept && kept.expires > Date.now()) location.replace(kept.role === 'pilot' ? 'pilot.html' : 'viewer.html');
+    } catch {}
+  </script>
+  <meta http-equiv="refresh" content="0; url=login.html" />
+  <title>AIROV Platform</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg" />
+  <script src="assets/js/theme.js"></script>
+  <style>
+    body { background: #020A1C; color: #EAF2F5; font-family: system-ui, sans-serif; }
+    a { color: #00CCFF; }
+    [data-color-mode="light"] body { background: #EAF2F5; color: #0B1E3F; }
+    [data-color-mode="light"] a { color: #026BE3; }
+  </style>
+</head>
+<body>
+  <p><a href="login.html">Open AIROV Platform</a></p>
+</body>
+</html>

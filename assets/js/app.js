@@ -1,0 +1,242 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   AIROV shared runtime (prototype)
+
+   Angular mapping
+     session      → SessionService (auth guard + current operator)
+     initShell    → <app-header> component inputs (page, operator)
+     initUserMenu → <app-user-menu>: CDK Menu (cdkMenuTriggerFor + cdkMenu / cdkMenuItem)
+     initMenu     → the same menu behaviour for any other menu button (e.g. the Vision workflow type)
+     toast       → ToastService + <app-toast-outlet>
+     copy         → ClipboardService / cdk Clipboard
+     rng / hash   → only needed for mock data; drop with a real API
+   ────────────────────────────────────────────────────────────────────────── */
+(() => {
+  const KEY = 'airov.operator';
+  const ROLE_LABEL = { pilot: 'Pilot', viewer: 'Viewer' };
+
+  const prefersReducedMotion = () =>
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+  /* ── Session ─────────────────────────────────────────────────────────────
+     Signed in for this browser session (sessionStorage). With "Remember me" on the login page, also kept on this device
+     for 14 days (localStorage, with an expiry), so the operator stays signed in after closing the browser.
+     Only the operator's name and role are kept, never the password. Log out forgets both. */
+  const REMEMBER_DAYS = 14;
+  const session = {
+    get() {
+      try {
+        const now = JSON.parse(sessionStorage.getItem(KEY));
+        if (now) return now;
+        const kept = JSON.parse(localStorage.getItem(KEY));
+        if (kept && kept.expires > Date.now()) return kept;
+        if (kept) localStorage.removeItem(KEY); // expired
+      } catch {}
+      return null;
+    },
+    set(value, { remember = false } = {}) {
+      try {
+        sessionStorage.setItem(KEY, JSON.stringify(value));
+        if (remember) localStorage.setItem(KEY, JSON.stringify({ ...value, remember: true, expires: Date.now() + REMEMBER_DAYS * 86_400_000 }));
+        else localStorage.removeItem(KEY);
+      } catch {}
+    },
+    clear() { try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch {} },
+    REMEMBER_DAYS,
+  };
+
+  function initials(name = '') {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    const first = parts[0][0];
+    const second = parts.length > 1 ? parts[parts.length - 1][0] : (parts[0][1] || '');
+    return (first + second).toUpperCase();
+  }
+
+  /* ── App header ──────────────────────────────────────────────────────── */
+  function initShell({ page, defaultRole = 'viewer' } = {}) {
+    // Pages open directly (without signing in) use a demo operator so they can be reviewed.
+    const operator = session.get() || { name: 'Demo operator', role: defaultRole, demo: true };
+
+    document.querySelectorAll('[data-operator-name]').forEach((el) => { el.textContent = operator.name; });
+    document.querySelectorAll('[data-operator-role]').forEach((el) => { el.textContent = ROLE_LABEL[operator.role] || operator.role; });
+    // The header avatar shows the operator's role (controller = Pilot, eye = Viewer); initials only if the role is unknown.
+    document.querySelectorAll('[data-operator-avatar]').forEach((el) => {
+      const icon = ROLE_ICON[operator.role];
+      if (icon) el.innerHTML = icon.replace('size-3.5', 'size-4'); else el.textContent = initials(operator.name);
+    });
+    document.querySelectorAll('[data-operator-role-icon]').forEach((el) => { el.innerHTML = ROLE_ICON[operator.role] || ''; });
+
+    document.querySelectorAll('[data-nav]').forEach((link) => {
+      if (link.dataset.nav === page) link.setAttribute('aria-current', 'page');
+      const roles = link.dataset.roles?.split(' ');
+      if (roles && !roles.includes(operator.role)) link.hidden = true;
+    });
+
+    document.querySelectorAll('[data-user-menu]').forEach(initUserMenu);
+
+    document.querySelectorAll('[data-sign-out]').forEach((button) => {
+      button.addEventListener('click', () => { session.clear(); window.location.href = 'login.html'; });
+    });
+
+    return operator;
+  }
+
+  // Same icons as the role picker on the sign-in page
+  const ROLE_ICON = {
+    pilot: '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>',
+    viewer: '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>',
+  };
+
+  /* ── Menus (menu button pattern) ─────────────────────────────────────────
+     The user menu ([data-user-menu-trigger] + [data-user-menu-panel]), and any other menu
+     ([data-menu-trigger] + [data-menu-panel]) set up with AIROV.initMenu(root, { onOpen, onClose }), which returns { open, close }.
+     Click or Enter / Space / ↓ opens it (keyboard focuses the first item).
+     ↑ ↓ Home End move between items (a text field in the menu, [data-menu-input], is one of the stops; Home and End
+     stay in the field while typing). Esc, Tab, or a click outside closes it. */
+  function initUserMenu(root, { onOpen, onClose } = {}) {
+    const trigger = root.querySelector('[data-user-menu-trigger], [data-menu-trigger]');
+    const panel = root.querySelector('[data-user-menu-panel], [data-menu-panel]');
+    if (!trigger || !panel) return null;
+    const items = () => [...panel.querySelectorAll('[role^="menuitem"]:not([disabled]), [data-menu-input]')];
+
+    const open = (focusItem) => {
+      panel.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      onOpen?.();
+      if (focusItem === 'first') items()[0]?.focus();
+      if (focusItem === 'last') items().at(-1)?.focus();
+    };
+    const close = ({ restoreFocus = false } = {}) => {
+      if (panel.hidden) return;
+      panel.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      onClose?.();
+      if (restoreFocus) trigger.focus();
+    };
+
+    // event.detail is 0 when the click came from the keyboard (Enter / Space)
+    trigger.addEventListener('click', (e) => (panel.hidden ? open(e.detail === 0 ? 'first' : null) : close()));
+    trigger.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); open('first'); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); open('last'); }
+      if (e.key === 'Escape' && !panel.hidden) { e.preventDefault(); close(); } // opened by mouse, focus still on the trigger
+    });
+
+    panel.addEventListener('keydown', (e) => {
+      const list = items();
+      const i = list.indexOf(document.activeElement);
+      const typing = e.target.matches('input, textarea');
+      if (e.key === 'Escape') { e.preventDefault(); close({ restoreFocus: true }); }
+      else if (e.key === 'Tab') close();
+      else if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length]?.focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); list[i <= 0 ? list.length - 1 : i - 1]?.focus(); }
+      else if (e.key === 'Home' && !typing) { e.preventDefault(); list[0]?.focus(); }
+      else if (e.key === 'End' && !typing) { e.preventDefault(); list.at(-1)?.focus(); }
+    });
+
+    document.addEventListener('pointerdown', (e) => { if (!root.contains(e.target)) close(); });
+    root.addEventListener('focusout', (e) => { if (e.relatedTarget && !root.contains(e.relatedTarget)) close(); });
+    return { open, close };
+  }
+
+  /* ── Toasts ──────────────────────────────────────────────────────────── */
+  const TOAST_ICON = {
+    info: '<path d="M12 16v-4M12 8h.01"/><circle cx="12" cy="12" r="10"/>',
+    success: '<path d="M20 6 9 17l-5-5"/>',
+    alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+  };
+  const TOAST_TONE = { info: 'text-electric', success: 'text-aqua', alert: 'text-alert' };
+
+  function toast(message, { tone = 'info', duration = 3200 } = {}) {
+    let outlet = document.querySelector('[data-toast-outlet]');
+    if (!outlet) {
+      outlet = document.createElement('div');
+      outlet.dataset.toastOutlet = '';
+      outlet.setAttribute('role', 'status');
+      outlet.setAttribute('aria-live', 'polite');
+      outlet.className = 'pointer-events-none fixed inset-x-4 bottom-6 z-[100] flex flex-col items-center gap-2';
+      document.body.append(outlet);
+    }
+    const item = document.createElement('div');
+    item.className = 'flex max-w-md translate-y-2 items-start gap-3 rounded-xl border border-ice/10 bg-hull/95 px-4 py-3 text-sm text-ice opacity-0 shadow-2xl shadow-shade/40 backdrop-blur transition duration-300';
+    item.innerHTML = `<svg class="mt-px size-4 shrink-0 ${TOAST_TONE[tone]}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOAST_ICON[tone]}</svg><span></span>`;
+    item.querySelector('span').textContent = message;
+    outlet.append(item);
+    requestAnimationFrame(() => item.classList.remove('opacity-0', 'translate-y-2'));
+    setTimeout(() => {
+      item.classList.add('opacity-0', 'translate-y-2');
+      setTimeout(() => item.remove(), 320);
+    }, duration);
+  }
+
+  /* ── Clipboard ───────────────────────────────────────────────────────── */
+  async function copy(text, button) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const area = Object.assign(document.createElement('textarea'), { value: text });
+      area.style.position = 'fixed'; area.style.opacity = '0';
+      document.body.append(area); area.select();
+      try { document.execCommand('copy'); } catch {}
+      area.remove();
+    }
+    if (button) {
+      const done = button.querySelector('[data-copied-icon]');
+      if (done) { // icon-only copy button: show a teal tick for a moment; screen readers hear "Copied"
+        const icon = button.querySelector('[data-copy-icon]');
+        const name = button.dataset.label || button.getAttribute('aria-label');
+        button.dataset.label = name;
+        const tip = button.dataset.tipDefault || button.dataset.tip; // the hover tooltip says "Copied" too
+        if (tip) { button.dataset.tipDefault = tip; button.dataset.tip = 'Copied'; }
+        icon.toggleAttribute('hidden', true); done.toggleAttribute('hidden', false); button.classList.add('text-aqua'); button.setAttribute('aria-label', 'Copied');
+        clearTimeout(button._copyTimer);
+        button._copyTimer = setTimeout(() => { icon.toggleAttribute('hidden', false); done.toggleAttribute('hidden', true); button.classList.remove('text-aqua'); button.setAttribute('aria-label', name); if (tip) button.dataset.tip = tip; }, 1600);
+        return;
+      }
+      const label = button.querySelector('[data-copy-label]') || button;
+      const original = label.dataset.original || label.textContent;
+      label.dataset.original = original;
+      label.textContent = 'Copied';
+      clearTimeout(button._copyTimer);
+      button._copyTimer = setTimeout(() => { label.textContent = original; }, 1600);
+    }
+  }
+
+  /* ── Formatting ──────────────────────────────────────────────────────── */
+  const pad = (n) => String(n).padStart(2, '0');
+  const fmtDuration = (ms) => {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+  };
+  const fmtClock = (date = new Date()) => `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  const fmtCoord = (lat, lon) =>
+    `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(4)}° ${lon >= 0 ? 'E' : 'W'}`;
+  const fmtNumber = (n) => new Intl.NumberFormat('en').format(n);
+
+  const uuid = () => (crypto.randomUUID ? crypto.randomUUID()
+    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+      const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+    }));
+
+  /* ── Deterministic randomness for mock visuals ───────────────────────── */
+  function hash(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function rng(seed) {
+    let a = typeof seed === 'string' ? hash(seed) : seed >>> 0;
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  window.AIROV = {
+    ...(window.AIROV || {}),
+    ROLE_LABEL, session, initials, initShell, initMenu: initUserMenu, toast, copy,
+    fmtDuration, fmtClock, fmtCoord, fmtNumber, uuid, hash, rng, prefersReducedMotion,
+  };
+})();

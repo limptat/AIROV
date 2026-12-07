@@ -1,0 +1,13 @@
+{
+  "name": "airov-prototype",
+  "private": true,
+  "description": "AIROV UI prototype — HTML + Tailwind CSS v4",
+  "scripts": {
+    "build": "tailwindcss -i src/styles.css -o assets/css/airov.css --minify",
+    "dev": "tailwindcss -i src/styles.css -o assets/css/airov.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.0",
+    "tailwindcss": "^4.3.0"
+  }
+}
