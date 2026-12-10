@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AIROV Platform · Sync</title>
+  <meta name="theme-color" content="#020A1C" />
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg" />
+  <script src="assets/js/theme.js"></script>
+  <link rel="stylesheet" href="assets/css/airov.css" />
+  <!-- Page: sync.html  →  Angular: pages/sync (SyncPage). See README.md. -->
+</head>
+
+<body class="flex min-h-dvh flex-col">
+
+  <!-- ▼ app-header -->
+  <header class="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-3 border-b border-ice/[0.07] bg-abyss/85 px-4 backdrop-blur-md max-lg:bg-abyss sm:gap-6 lg:px-6">
+    <a href="viewer.html" class="shrink-0 rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-electric">
+      <img src="assets/img/airov-symbol-reversed.svg" alt="AIROV" class="logo-for-dark h-[22px] w-auto sm:hidden" />
+      <img src="assets/img/airov-symbol.svg" alt="AIROV" class="logo-for-light h-[22px] w-auto sm:hidden" />
+      <img src="assets/img/airov-logo-reversed.svg" alt="AIROV" class="logo-for-dark h-[22px] w-auto max-sm:hidden" />
+      <img src="assets/img/airov-logo.svg" alt="AIROV" class="logo-for-light h-[22px] w-auto max-sm:hidden" />
+    </a>
+    <nav aria-label="Main" class="scroll-thin flex min-w-0 gap-1 self-stretch overflow-x-auto">
+      <a href="pilot.html" data-nav="pilot" data-roles="pilot" class="nav-link">Pilot</a>
+      <a href="viewer.html" data-nav="viewer" class="nav-link">Fleet</a>
+      <a href="vision.html" data-nav="vision" class="nav-link">Vision</a>
+      <a href="sync.html" data-nav="sync" class="nav-link">Sync</a>
+      <a href="faces.html" data-nav="faces" class="nav-link">Faces</a>
+    </nav>
+    <div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+      <div class="mode-switch mode-switch-compact" role="group" aria-label="Colour mode">
+        <button type="button" data-set-mode="light" aria-pressed="false" aria-label="Light mode" data-tip="Light mode">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <button type="button" data-set-mode="dark" aria-pressed="true" aria-label="Dark mode" data-tip="Dark mode">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+
+      <!-- ▼ app-user-menu -->
+      <div class="relative" data-user-menu>
+        <button type="button" class="user-chip" data-user-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu">
+          <span data-operator-avatar class="grid size-7 shrink-0 place-items-center rounded-full bg-sea text-xs font-semibold text-white" aria-hidden="true"></span>
+          <span data-operator-name class="hidden max-w-32 truncate text-sm font-medium md:block lg:max-w-40"></span>
+          <span class="sr-only md:hidden">Account menu</span>
+          <svg class="chevron hidden size-4 shrink-0 text-ice/50 transition-transform sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="user-menu" class="menu absolute top-full right-0 z-50 mt-2 w-64" role="menu" aria-label="Account" tabindex="-1" data-user-menu-panel hidden>
+          <!-- Name and Role: labels in one column, values lined up beside them -->
+          <dl class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 pt-3.5 pb-3">
+            <dt class="text-xs text-ice/55">Name</dt>
+            <dd data-operator-name class="truncate text-sm font-semibold"></dd>
+            <dt class="text-xs text-ice/55">Role</dt>
+            <dd>
+              <span class="inline-flex items-center gap-1.5 rounded-md border border-ice/10 bg-ice/[0.05] px-2 py-0.5 text-xs font-medium text-ice/85">
+                <span data-operator-role-icon class="contents"></span><span data-operator-role></span>
+              </span>
+            </dd>
+          </dl>
+          <div class="h-px bg-ice/[0.08]" role="separator"></div>
+          <div class="p-1.5">
+            <button type="button" role="menuitem" class="menu-item" data-sign-out>
+              <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+              Exit
+            </button>
+          </div>
+        </div>
+      </div>
+      <!-- ▲ app-user-menu -->
+    </div>
+  </header>
+  <!-- ▲ app-header -->
+
+  <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+
+    <!-- ▼ Page heading: what Sync is for, how this site is connected, and Pause all -->
+    <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+      <div class="max-w-2xl">
+        <h1 class="text-[1.75rem] leading-tight font-semibold tracking-[-0.01em] [font-stretch:112%]">Data sync</h1>
+        <p class="mt-2 text-base leading-relaxed text-ice/65">Recordings, survey files and AI results stay in step between every vessel and shore. When a link drops, transfers pick up where they stopped.</p>
+      </div>
+      <div class="flex shrink-0 flex-wrap items-center gap-2">
+        <span class="pill pill-warn" data-link-pill data-tip="Some devices can only be reached through the relay" data-tip-center>
+          <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+          <span data-link-label>Cloud-relayed</span>
+        </span>
+        <button type="button" class="btn btn-secondary btn-sm" data-pause-all aria-pressed="false">
+          <svg data-pause-icon class="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+          <svg data-resume-icon hidden class="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg>
+          <span data-pause-label>Pause all</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ▼ app-sync-summary: this device, version, uptime, overall progress -->
+    <dl class="mt-8 grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div class="panel col-span-2 min-w-0 p-4 sm:col-span-1">
+        <dt class="eyebrow-stat">This device</dt>
+        <dd class="mt-1 truncate font-semibold" data-s="device-name"></dd>
+        <dd class="mt-1 flex items-center gap-1">
+          <span class="min-w-0 flex-1 truncate font-mono text-xs text-ice/55" data-s="device-id"></span>
+          <button type="button" class="btn btn-ghost btn-sm btn-icon -my-1 -mr-1.5" data-copy-device aria-label="Copy device ID" data-tip="Copy device ID"><svg data-copy-icon class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg data-copied-icon hidden class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+        </dd>
+      </div>
+      <div class="panel p-4">
+        <dt class="eyebrow-stat">Version</dt>
+        <dd class="mt-1 font-mono text-xl text-electric light:text-signature" data-s="version"></dd>
+        <dd class="mt-1 flex items-center gap-1.5 text-xs text-aqua"><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Latest release</dd>
+      </div>
+      <div class="panel p-4">
+        <dt class="eyebrow-stat">Uptime</dt>
+        <dd class="mt-1 font-mono text-xl text-electric light:text-signature" data-s="uptime"></dd>
+        <dd class="mt-1 text-xs text-ice/55" data-s="since"></dd>
+      </div>
+      <div class="panel col-span-2 p-4 sm:col-span-1">
+        <dt class="eyebrow-stat">Overall sync</dt>
+        <dd class="mt-1 flex items-baseline justify-between gap-3">
+          <span class="font-mono text-xl text-electric light:text-signature" data-s="overall"></span>
+          <span class="text-xs text-ice/55" data-s="remaining"></span>
+        </dd>
+        <dd class="mt-2.5"><div class="progress" data-s="overall-bar" role="progressbar" aria-label="Overall sync" aria-valuemin="0" aria-valuemax="100"><span></span></div></dd>
+      </div>
+    </dl>
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div class="flex min-w-0 flex-col gap-6">
+
+        <!-- ▼ app-sync-folders
+             Every shared folder with its state: Up to date, Syncing (progress and speed), Paused, or an error.
+             Pause or resume one folder from its row; Add folder shares a new one. -->
+        <section class="panel" aria-labelledby="folders-title">
+          <div class="flex items-center justify-between gap-3 border-b border-ice/[0.07] px-5 py-4 light:border-ice/10">
+            <h2 id="folders-title" class="panel-title">Shared folders <span class="ml-1 font-mono text-sm font-normal text-ice/45" data-folder-count></span></h2>
+            <button type="button" class="btn btn-secondary btn-sm" data-add-folder><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add folder</button>
+          </div>
+          <ul data-folder-list class="divide-y divide-ice/[0.07] light:divide-ice/10"></ul>
+          <div data-folders-empty hidden class="flex flex-col items-center px-6 py-12 text-center">
+            <span class="grid size-12 place-items-center rounded-2xl bg-ice/[0.05] text-ice/50"><svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>
+            <p class="mt-4 font-semibold">No shared folders yet</p>
+            <p class="mt-1 max-w-sm text-sm text-ice/55">Share a folder to keep its files the same on this site and the devices you pick.</p>
+          </div>
+        </section>
+
+        <!-- ▼ app-sync-devices: the other sites this device syncs with, how each is connected, and their transfer speed -->
+        <section class="panel" aria-labelledby="devices-title">
+          <div class="flex items-center justify-between gap-3 border-b border-ice/[0.07] px-5 py-4 light:border-ice/10">
+            <h2 id="devices-title" class="panel-title">Devices <span class="ml-1 font-mono text-sm font-normal text-ice/45" data-device-count></span></h2>
+            <button type="button" class="btn btn-secondary btn-sm" data-add-device><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add device</button>
+          </div>
+          <ul data-device-list class="divide-y divide-ice/[0.07] light:divide-ice/10"></ul>
+        </section>
+      </div>
+
+      <div class="flex min-w-0 flex-col gap-6">
+        <!-- ▼ app-sync-connectivity: how this site reaches the others, and what to do about a relayed link -->
+        <section class="panel p-5" aria-labelledby="conn-title">
+          <h2 id="conn-title" class="panel-title">Connectivity</h2>
+          <dl class="mt-4 space-y-3 text-sm">
+            <div class="flex items-center justify-between gap-3"><dt class="text-ice/60">Relay</dt><dd data-c="relay"></dd></div>
+            <div class="flex items-center justify-between gap-3"><dt class="text-ice/60">Global discovery</dt><dd data-c="global"></dd></div>
+            <div class="flex items-center justify-between gap-3"><dt class="text-ice/60">Local discovery</dt><dd data-c="local"></dd></div>
+            <div>
+              <div class="flex items-center justify-between gap-3">
+                <dt class="text-ice/60">Listen addresses</dt>
+                <dd><button type="button" class="group inline-flex cursor-pointer items-center gap-1 rounded-md font-mono text-ice outline-offset-2 hover:text-electric focus-visible:outline-2 focus-visible:outline-electric light:hover:text-sea" data-listen-toggle aria-expanded="false" aria-controls="listen-list"><span data-c="listen-count"></span><svg class="size-4 text-ice/45 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></dd>
+              </div>
+              <ul id="listen-list" data-listen-list hidden class="mt-2 space-y-1 rounded-lg bg-abyss/60 p-2.5 font-mono text-xs text-ice/70 light:bg-ice/[0.04]"></ul>
+            </div>
+          </dl>
+          <div class="mt-5 rounded-xl border border-warn/25 bg-warn/[0.07] p-3.5 text-[13px] leading-relaxed text-ice/75" data-relay-note>
+            <p class="font-semibold text-warn">Why relayed?</p>
+            <p class="mt-1">Some devices can't be reached directly from this network, so their traffic goes through a relay, which is slower. Allowing TCP and UDP port <span class="font-mono">22000</span> through the firewall lets them connect directly.</p>
+          </div>
+        </section>
+
+        <!-- ▼ app-sync-events: newest first, filtered by kind. The event's name in the service log is shown under each line. -->
+        <section class="panel flex min-h-0 flex-col" aria-labelledby="events-title">
+          <div class="px-5 pt-4">
+            <h2 id="events-title" class="panel-title">Recent events</h2>
+            <div class="mt-2 flex gap-4 border-b border-ice/[0.07] light:border-ice/10" role="tablist" aria-label="Show events">
+              <button type="button" role="tab" class="tab" aria-selected="true" data-event-filter="all">All</button>
+              <button type="button" role="tab" class="tab" aria-selected="false" data-event-filter="device">Devices</button>
+              <button type="button" role="tab" class="tab" aria-selected="false" data-event-filter="folder">Folders</button>
+              <button type="button" role="tab" class="tab" aria-selected="false" data-event-filter="error">Problems</button>
+            </div>
+          </div>
+          <ol data-event-list class="scroll-thin max-h-[26rem] overflow-y-auto px-5 py-3" aria-live="polite"></ol>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ▼ Add folder -->
+  <dialog data-folder-dialog class="dialog" aria-labelledby="folder-dialog-title">
+    <form method="dialog" data-folder-form class="p-6" novalidate>
+      <h2 id="folder-dialog-title" class="text-lg font-semibold">Add a shared folder</h2>
+      <p class="mt-1 text-sm text-ice/60">Its files will be kept the same on this site and every device you tick.</p>
+      <div class="mt-5 space-y-4">
+        <div>
+          <label for="folder-label" class="field-label">Name</label>
+          <input id="folder-label" name="label" class="field mt-1.5" autocomplete="off" placeholder="e.g. Pipeline inspection video" />
+          <p data-folder-error hidden class="mt-1.5 text-sm text-alert">Give the folder a name.</p>
+        </div>
+        <div>
+          <label for="folder-path" class="field-label">Folder on this device</label>
+          <input id="folder-path" name="path" class="field mt-1.5 font-mono" autocomplete="off" placeholder="/data/airov/…" />
+        </div>
+        <fieldset>
+          <legend class="field-label">Share with</legend>
+          <div data-folder-devices class="mt-2 space-y-1"></div>
+        </fieldset>
+      </div>
+      <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <button value="cancel" formnovalidate class="btn btn-secondary">Cancel</button>
+        <button value="add" class="btn btn-primary">Add folder</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ▼ Add device -->
+  <dialog data-device-dialog class="dialog" aria-labelledby="device-dialog-title">
+    <form method="dialog" data-device-form class="p-6" novalidate>
+      <h2 id="device-dialog-title" class="text-lg font-semibold">Add a device</h2>
+      <p class="mt-1 text-sm text-ice/60">Paste the device ID shown on the other site's Sync page. It has to add this device too before they connect.</p>
+      <div class="mt-5 space-y-4">
+        <div>
+          <label for="device-id" class="field-label">Device ID</label>
+          <textarea id="device-id" name="id" rows="2" class="field mt-1.5 h-auto py-2 font-mono text-[13px]" autocomplete="off" spellcheck="false" placeholder="XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX"></textarea>
+          <p data-device-error hidden class="mt-1.5 text-sm text-alert">That doesn't look like a device ID: it's 8 groups of 7 letters and digits, separated by dashes.</p>
+        </div>
+        <div>
+          <label for="device-name" class="field-label">Name <span class="text-ice/40">(optional)</span></label>
+          <input id="device-name" name="name" class="field mt-1.5" autocomplete="off" placeholder="e.g. Bayu-Undan platform" />
+        </div>
+      </div>
+      <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <button value="cancel" formnovalidate class="btn btn-secondary">Cancel</button>
+        <button value="add" class="btn btn-primary">Add device</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/sync.js"></script>
+</body>
+</html>

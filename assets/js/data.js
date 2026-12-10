@@ -5,6 +5,7 @@
      NODE_TYPES     → VisionCatalogService.nodeTypes()
      WORKFLOWS      → WorkflowsService.list() / get(id)
      MODELS, FACES  → ModelsService, FacesService
+     SYNC           → SyncService (Sync page)
    ────────────────────────────────────────────────────────────────────────── */
 (() => {
   const minutesAgo = (m) => Date.now() - m * 60_000;
@@ -183,9 +184,50 @@
     { name: 'Anomaly scorer',    arch: 'PatchCore',       version: 'v1.1',      status: 'Paused' },
   ];
 
+  // People that face detection looks for. Faces registered on the Faces page are kept on this device (localStorage,
+  // airov.faces) and added here, so every page sees them.
   const FACES = [
-    { name: 'J. Tan', note: 'Diver supervisor', added: '12 Nov 2026' },
+    { id: 'face-jtan', name: 'J. Tan', note: 'Diver supervisor', added: '12 Nov 2026', seen: 3 },
+    { id: 'face-arahman', name: 'A. Rahman', note: 'ROV pilot, Kikeh', added: '2 Dec 2026', seen: 0 },
   ];
+  try {
+    const removed = JSON.parse(localStorage.getItem('airov.faces.removed') || '[]') || [];
+    const added = (JSON.parse(localStorage.getItem('airov.faces') || '[]') || []).filter((f) => f?.id && f?.name);
+    FACES.splice(0, FACES.length, ...added, ...FACES.filter((f) => !removed.includes(f.id)));
+  } catch {}
 
-  window.AIROV = { ...(window.AIROV || {}), STREAMS, PORT_TYPES, CATEGORIES, NODE_TYPES, WORKFLOWS, MODELS, FACES };
+  /* Data sync between sites (Sync page). Each site runs a sync device; folders are shared between devices.
+     Angular: SyncService (status$, folders$, devices$, events$). status: 'synced' | 'syncing' | 'paused' | 'error'. */
+  const SYNC = {
+    device: { name: 'KL operations centre', id: 'UDLPD5O-WVVFFTQ-3M5ZK2A-7RJXH4N-CQ2LBVE-9TSE6GW-PK4D7YA-MHN3XQF', version: 'v2.1.5', started: minutesAgo(27 * 60 + 12) },
+    connectivity: {
+      mode: 'relayed', relay: true, globalDiscovery: true, localDiscovery: true,
+      listen: ['tcp://0.0.0.0:22000', 'quic://0.0.0.0:22000', 'relay://sg-relay-1:22067'],
+    },
+    devices: [
+      { id: 'K7QF2MD-…-A9XP', name: 'Kikeh FPSO', site: 'Sabah, Malaysia', link: 'Relay', status: 'syncing', down: 38.4, up: 1.2, lastSeen: 'now' },
+      { id: 'N3VT8RA-…-Q2LM', name: 'Natuna support vessel', site: 'Natuna Sea', link: 'Direct · QUIC', status: 'online', down: 0, up: 0.4, lastSeen: 'now' },
+      { id: 'D9HC4WE-…-T7KB', name: 'Donghae survey vessel', site: 'East Sea, South Korea', link: 'Relay', status: 'syncing', down: 12.7, up: 0.3, lastSeen: 'now' },
+      { id: '463B873-…-172E', name: 'Aberdeen backup', site: 'Aberdeen, UK', link: '—', status: 'offline', down: 0, up: 0, lastSeen: '2 h ago' },
+    ],
+    folders: [
+      { id: 'recordings', label: 'ROV recordings', path: '/data/airov/recordings', devices: 3, sizeGB: 412, status: 'syncing', progress: 64, rate: 38.4 },
+      { id: 'xtf', label: 'XTF survey lines', path: '/data/airov/survey/xtf', devices: 2, sizeGB: 66.4, status: 'syncing', progress: 91, rate: 12.7 },
+      { id: 'results', label: 'Vision results', path: '/data/airov/vision/results', devices: 4, sizeGB: 3.8, status: 'synced', progress: 100, rate: 0 },
+      { id: 'faces', label: 'Face registry', path: '/data/airov/faces', devices: 4, sizeGB: 0.02, status: 'synced', progress: 100, rate: 0 },
+      { id: 'models', label: 'Model weights', path: '/data/airov/models', devices: 2, sizeGB: 8.9, status: 'paused', progress: 37, rate: 0 },
+    ],
+    // kind: device | folder | system | error. type: the event's name in the sync service's log.
+    events: [
+      { kind: 'folder', type: 'StateChanged', text: 'XTF survey lines started syncing from Donghae survey vessel', ago: 3 },
+      { kind: 'device', type: 'DeviceConnected', text: 'Donghae survey vessel connected through the relay', ago: 4 },
+      { kind: 'folder', type: 'FolderCompletion', text: 'Vision results is up to date on every device', ago: 11 },
+      { kind: 'error', type: 'FolderErrors', text: 'Model weights paused: not enough free space on Aberdeen backup', ago: 38 },
+      { kind: 'device', type: 'DeviceDisconnected', text: 'Aberdeen backup went offline', ago: 121 },
+      { kind: 'system', type: 'ListenAddressesChanged', text: 'Listening on 3 addresses (TCP, QUIC and relay)', ago: 1631 },
+      { kind: 'system', type: 'Starting', text: 'Sync service started (v2.1.5)', ago: 1632 },
+    ],
+  };
+
+  window.AIROV = { ...(window.AIROV || {}), STREAMS, PORT_TYPES, CATEGORIES, NODE_TYPES, WORKFLOWS, MODELS, FACES, SYNC };
 })();

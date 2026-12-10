@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AIROV Platform · Faces</title>
+  <meta name="theme-color" content="#020A1C" />
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg" />
+  <script src="assets/js/theme.js"></script>
+  <link rel="stylesheet" href="assets/css/airov.css" />
+  <!-- Page: faces.html  →  Angular: pages/faces (FacesPage). See README.md. -->
+</head>
+
+<body class="flex min-h-dvh flex-col">
+
+  <!-- ▼ app-header -->
+  <header class="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-3 border-b border-ice/[0.07] bg-abyss/85 px-4 backdrop-blur-md max-lg:bg-abyss sm:gap-6 lg:px-6">
+    <a href="viewer.html" class="shrink-0 rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-electric">
+      <img src="assets/img/airov-symbol-reversed.svg" alt="AIROV" class="logo-for-dark h-[22px] w-auto sm:hidden" />
+      <img src="assets/img/airov-symbol.svg" alt="AIROV" class="logo-for-light h-[22px] w-auto sm:hidden" />
+      <img src="assets/img/airov-logo-reversed.svg" alt="AIROV" class="logo-for-dark h-[22px] w-auto max-sm:hidden" />
+      <img src="assets/img/airov-logo.svg" alt="AIROV" class="logo-for-light h-[22px] w-auto max-sm:hidden" />
+    </a>
+    <nav aria-label="Main" class="scroll-thin flex min-w-0 gap-1 self-stretch overflow-x-auto">
+      <a href="pilot.html" data-nav="pilot" data-roles="pilot" class="nav-link">Pilot</a>
+      <a href="viewer.html" data-nav="viewer" class="nav-link">Fleet</a>
+      <a href="vision.html" data-nav="vision" class="nav-link">Vision</a>
+      <a href="sync.html" data-nav="sync" class="nav-link">Sync</a>
+      <a href="faces.html" data-nav="faces" class="nav-link">Faces</a>
+    </nav>
+    <div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+      <div class="mode-switch mode-switch-compact" role="group" aria-label="Colour mode">
+        <button type="button" data-set-mode="light" aria-pressed="false" aria-label="Light mode" data-tip="Light mode">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <button type="button" data-set-mode="dark" aria-pressed="true" aria-label="Dark mode" data-tip="Dark mode">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+
+      <!-- ▼ app-user-menu -->
+      <div class="relative" data-user-menu>
+        <button type="button" class="user-chip" data-user-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu">
+          <span data-operator-avatar class="grid size-7 shrink-0 place-items-center rounded-full bg-sea text-xs font-semibold text-white" aria-hidden="true"></span>
+          <span data-operator-name class="hidden max-w-32 truncate text-sm font-medium md:block lg:max-w-40"></span>
+          <span class="sr-only md:hidden">Account menu</span>
+          <svg class="chevron hidden size-4 shrink-0 text-ice/50 transition-transform sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="user-menu" class="menu absolute top-full right-0 z-50 mt-2 w-64" role="menu" aria-label="Account" tabindex="-1" data-user-menu-panel hidden>
+          <!-- Name and Role: labels in one column, values lined up beside them -->
+          <dl class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 pt-3.5 pb-3">
+            <dt class="text-xs text-ice/55">Name</dt>
+            <dd data-operator-name class="truncate text-sm font-semibold"></dd>
+            <dt class="text-xs text-ice/55">Role</dt>
+            <dd>
+              <span class="inline-flex items-center gap-1.5 rounded-md border border-ice/10 bg-ice/[0.05] px-2 py-0.5 text-xs font-medium text-ice/85">
+                <span data-operator-role-icon class="contents"></span><span data-operator-role></span>
+              </span>
+            </dd>
+          </dl>
+          <div class="h-px bg-ice/[0.08]" role="separator"></div>
+          <div class="p-1.5">
+            <button type="button" role="menuitem" class="menu-item" data-sign-out>
+              <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+              Exit
+            </button>
+          </div>
+        </div>
+      </div>
+      <!-- ▲ app-user-menu -->
+    </div>
+  </header>
+  <!-- ▲ app-header -->
+
+  <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+
+    <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+      <div class="max-w-2xl">
+        <h1 class="text-[1.75rem] leading-tight font-semibold tracking-[-0.01em] [font-stretch:112%]">Faces</h1>
+        <p class="mt-2 text-base leading-relaxed text-ice/65">Register the people that face detection looks for on every live stream. Matches show up in the Fleet viewer as they happen.</p>
+      </div>
+      <a href="viewer.html" class="btn btn-secondary btn-sm shrink-0 self-start md:self-auto">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg>
+        Face detection in Fleet
+      </a>
+    </div>
+
+    <div class="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+
+      <!-- ▼ app-face-capture
+           Camera: Start camera asks the browser for the camera; Capture takes a still (Retake to try again). If the camera
+           can't open (blocked, missing or in use) the reason shows with a way to upload instead.
+           Upload: drop a photo or choose one. Each photo is checked for a face before it can be registered.
+           Angular: <app-face-capture (captured)> + a Reactive Form; FacesService.register(name, note, image). -->
+      <section class="panel p-5 sm:p-6" aria-labelledby="capture-title">
+        <h2 id="capture-title" class="panel-title">Register a person</h2>
+
+        <div class="mt-3 flex gap-5 border-b border-ice/[0.07] light:border-ice/10" role="tablist" aria-label="Photo source">
+          <button type="button" role="tab" class="tab" id="tab-camera" aria-selected="true" aria-controls="source-panel" data-source="camera">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>Camera
+          </button>
+          <button type="button" role="tab" class="tab" id="tab-upload" aria-selected="false" aria-controls="source-panel" data-source="upload">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Upload photo
+          </button>
+        </div>
+
+        <div id="source-panel" role="tabpanel" aria-labelledby="tab-camera" class="mt-4" data-source-panel>
+          <!-- One frame, five states: camera off, camera on, photo (captured or uploaded), camera error, drop zone -->
+          <div data-color-mode="dark" class="relative aspect-[4/3] overflow-hidden rounded-xl border border-ice/10 bg-black" data-frame data-state="camera-off">
+
+            <div data-when="camera-off" class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
+              <span class="grid size-12 place-items-center rounded-full bg-ice/[0.07] text-ice/60"><svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span>
+              <p class="text-sm text-ice/65">The camera is off.</p>
+              <button type="button" class="btn btn-primary btn-sm" data-start-camera><svg class="size-3 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg>Start camera</button>
+            </div>
+
+            <div data-when="camera-on" hidden class="absolute inset-0">
+              <video data-video class="size-full -scale-x-100 object-cover" autoplay playsinline muted></video>
+              <!-- Face guide: an oval to line the face up with -->
+              <div class="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden="true">
+                <div class="h-[72%] aspect-[3/4] rounded-[50%] border-2 border-dashed border-electric/80 shadow-[0_0_0_200vmax_rgb(2_10_28/0.45)]"></div>
+              </div>
+              <p class="absolute inset-x-0 top-3 text-center text-xs font-medium text-ice/85">Line the face up with the oval</p>
+              <div class="absolute inset-x-0 bottom-3 flex items-center justify-center gap-3">
+                <button type="button" class="btn btn-secondary btn-sm bg-abyss/70" data-stop-camera>Stop</button>
+                <button type="button" class="grid size-12 cursor-pointer place-items-center rounded-full border-4 border-white/90 bg-white/20 outline-offset-4 transition-colors hover:bg-white/35 focus-visible:outline-2 focus-visible:outline-electric" data-capture aria-label="Capture photo"><span class="size-7 rounded-full bg-white" aria-hidden="true"></span></button>
+                <span class="w-[3.9rem]" aria-hidden="true"></span>
+              </div>
+            </div>
+
+            <div data-when="photo" hidden class="absolute inset-0">
+              <img data-photo-preview alt="" class="size-full object-cover" />
+              <button type="button" class="btn btn-secondary btn-sm absolute top-3 right-3 bg-abyss/75" data-retake>
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                <span data-retake-label>Retake</span>
+              </button>
+            </div>
+
+            <div data-when="camera-error" hidden class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center" role="alert">
+              <span class="grid size-12 place-items-center rounded-full bg-alert/15 text-alert"><svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20M7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16M9.5 4h5L17 7h3a2 2 0 0 1 2 2v7.5M14.12 15.12A3 3 0 1 1 9.88 10.88"/></svg></span>
+              <p class="font-semibold">Can't open the camera</p>
+              <p class="max-w-xs text-sm text-ice/65" data-camera-error></p>
+              <div class="mt-1 flex flex-wrap justify-center gap-2">
+                <button type="button" class="btn btn-secondary btn-sm" data-start-camera>Try again</button>
+                <button type="button" class="btn btn-primary btn-sm" data-use-upload>Upload a photo instead</button>
+              </div>
+            </div>
+
+            <label data-when="drop" hidden data-dropzone class="absolute inset-0 m-0 flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed border-transparent p-6 text-center transition-colors hover:bg-ice/[0.03] has-focus-visible:outline-2 has-focus-visible:-outline-offset-4 has-focus-visible:outline-electric data-dragover:border-electric data-dragover:bg-electric/[0.06]">
+              <span class="grid size-12 place-items-center rounded-full bg-ice/[0.07] text-ice/60"><svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg></span>
+              <span class="text-sm font-semibold">Drop a photo here, or <span class="text-electric underline underline-offset-2">choose one</span></span>
+              <span class="text-xs text-ice/50">JPG or PNG, one person, facing the camera</span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" data-file />
+            </label>
+          </div>
+
+          <!-- Photo check: Checking… / Face found / No face found -->
+          <p data-check hidden class="mt-3 flex items-center gap-2 rounded-lg px-3 py-2 text-sm" aria-live="polite"></p>
+        </div>
+
+        <form class="mt-5 space-y-4" data-register-form novalidate>
+          <div>
+            <label for="person-name" class="field-label">Name</label>
+            <input id="person-name" name="name" class="field mt-1.5" autocomplete="off" placeholder="e.g. S. Lim" />
+            <p data-name-error hidden class="mt-1.5 text-sm text-alert">Enter a name to register this person.</p>
+          </div>
+          <div>
+            <label for="person-note" class="field-label">Role or note <span class="text-ice/40">(optional)</span></label>
+            <input id="person-note" name="note" class="field mt-1.5" autocomplete="off" placeholder="e.g. Saturation diver, Kikeh" />
+          </div>
+          <p data-photo-error hidden class="text-sm text-alert"></p>
+          <button type="submit" class="btn btn-primary w-full">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+            Register person
+          </button>
+        </form>
+
+        <ul class="mt-6 grid gap-2.5 border-t border-ice/[0.07] pt-5 text-[13px] text-ice/60 light:border-ice/10">
+          <li class="flex gap-2.5"><svg class="mt-px size-4 shrink-0 text-electric light:text-sea" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Face the camera, with the whole face in view and nothing covering it.</li>
+          <li class="flex gap-2.5"><svg class="mt-px size-4 shrink-0 text-electric light:text-sea" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>Even light, without strong shadows or a bright window behind.</li>
+          <li class="flex gap-2.5"><svg class="mt-px size-4 shrink-0 text-electric light:text-sea" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/></svg>One person per photo.</li>
+        </ul>
+      </section>
+
+      <!-- ▼ app-face-registry: everyone registered, newest first, with search and Remove (asks first) -->
+      <section class="panel min-w-0" aria-labelledby="registry-title">
+        <div class="flex flex-col gap-3 border-b border-ice/[0.07] px-5 py-4 sm:flex-row sm:items-center sm:justify-between light:border-ice/10">
+          <h2 id="registry-title" class="panel-title">Registered people <span class="ml-1 font-mono text-sm font-normal text-ice/45" data-face-count></span></h2>
+          <div class="relative sm:w-64">
+            <label for="face-search" class="sr-only">Search registered people</label>
+            <svg class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ice/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="face-search" type="search" class="field h-9 pl-9" placeholder="Search name or role" autocomplete="off" data-face-search />
+          </div>
+        </div>
+        <ul data-face-grid class="grid gap-3 p-5 sm:grid-cols-2 2xl:grid-cols-3"></ul>
+        <div data-face-empty hidden class="flex flex-col items-center px-6 pt-6 pb-14 text-center">
+          <span class="grid size-12 place-items-center rounded-2xl bg-ice/[0.05] text-ice/50"><svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          <p class="mt-4 font-semibold" data-face-empty-title>No one registered yet</p>
+          <p class="mt-1 max-w-sm text-sm text-ice/55" data-face-empty-text>Take or upload a photo to register the first person. Detection starts looking for them right away.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ▼ Remove a person (asks first) -->
+  <dialog data-remove-dialog class="dialog" aria-labelledby="remove-title">
+    <form method="dialog" class="p-6">
+      <h2 id="remove-title" class="text-lg font-semibold">Remove <span data-remove-name></span>?</h2>
+      <p class="mt-2 text-sm text-ice/65">Face detection will stop looking for them on live streams.</p>
+      <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <button value="cancel" class="btn btn-secondary" autofocus>Cancel</button>
+        <button value="remove" class="btn btn-danger">Remove</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/faces.js"></script>
+</body>
+</html>

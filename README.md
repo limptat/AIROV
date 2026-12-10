@@ -14,29 +14,38 @@ You don't need a server, internet access or a build step.
 | --- | --- |
 | `login.html` | Operator name and role: Pilot, Surveyor, Model owner or Viewer. There's no password: *Enter as …* opens the Pilot console (Pilot), Vision (Surveyor; Model owner on the Models tab) or the Fleet viewer (Viewer). |
 | `pilot.html` | No session → session open, waiting for the encoder → live → player error. Shows the stream key (hidden by default, with Show and Copy), the session details and an End session confirmation. |
-| `viewer.html` | Globe of live ROV streams (drag, zoom, select), a panel to compare the selected vehicles, a stream list with search and Region, Depth and Task filters (vehicles that don't match dim on the globe), the watch player and face detection (on/off, register a face). |
+| `viewer.html` | Globe of live ROV streams (drag, zoom, select), a panel to compare the selected vehicles, a stream list with search and Region, Depth and Task filters (vehicles that don't match dim on the globe), the watch player and face detection (on/off, register a face). **Map layers** (bottom left) draw context on the globe: seabed mosaics, AIS vessels, offshore platforms, ports and chokepoints, submarine cables, tropical cyclones, earthquakes, day and night, a grid and vehicle names. Each seabed mosaic can be located on the globe or opened. |
+| `sync.html` | Data sync between sites: this device, version, uptime and overall progress; shared folders (Up to date, Syncing with speed, Paused) with Pause / Resume and Add folder; the other devices and how each is connected; connectivity (relay, discovery, listen addresses, and why a link is relayed); recent events with All / Devices / Folders / Problems tabs. Pause all stops every transfer. |
+| `faces.html` | The people face detection looks for. Register a person from the camera (with a face guide; Capture, Retake) or an uploaded photo (drop or choose); each photo is checked for a face first. The registry lists everyone with search and Remove (asks first). |
 | `vision.html` | Workflow editor: workflow list, node library (click or drag to add), a canvas (pan, zoom, move nodes, connect ports, delete, undo/redo), an editable workflow type (menu at the canvas's top left, with an *Enter new type* field for any other type), a minimap, and Run with Log, Results and Stream tabs. |
 
 **Things to try**
 - Switch between light and dark with the sun / moon buttons in the header (or at the top of the entry panel). The choice is remembered and applies to every page and open tab.
 - Enter as a Pilot, then start a session. The encoder "connects" after 5 seconds.
 - In Vision, set Confidence filter → Min confidence to `0.1`, then run again. Results go from 1 detection to 2.
+- In the Fleet viewer, open **Layers** (bottom left), turn on AIS vessels and Earthquakes, then press **Locate** beside a seabed mosaic, or **View** to open it.
+- On the Sync page, pause a folder, then resume it; or try **Add device** with a made-up ID to see the check.
+- On the Faces page, upload a photo. A file named like a logo or icon (or any SVG) shows the "No face found" state.
 - In Vision, drag from an output port to an input port. Ports only connect when they carry the same data type (the port colours show the type).
 
 **Prototype-only behaviour** (remove or replace for production)
 - The Pilot console has a dashed "Prototype state" bar for switching between session states.
 - Video feeds and sonar images are drawn on a canvas. They stand in for the real player and real data.
 - If you open a page directly, without entering from the login page, it uses a "Demo operator".
-- Mock data (streams, workflows, models, faces) is in `assets/js/data.js`.
+- Mock data (streams, workflows, models, faces, sync) is in `assets/js/data.js`; the Fleet viewer's map overlays and seabed mosaics are in `assets/js/map-data.js` (approximate places and routes).
+- Sync moves along by itself: transfers progress every second (6× real time), folders finish, and an offline device comes back after about 25 seconds.
+- The Faces page fakes the face check: SVG files, and files named like a logo, icon or screenshot, "have no face"; everything else, and every camera capture, passes. People you register (as small 192 px thumbnails) and built-in ones you remove are kept on this device in `localStorage` (`airov.faces`, `airov.faces.removed`), so the Fleet viewer counts them too.
+- Map layer choices and the mosaic opacity are remembered on this device (`localStorage`, `airov.layers`).
+- A seabed mosaic opens as three simulated side-scan swaths with flagged targets (T1, T2 …).
 
-**Assumption to confirm:** the *Pilot console* link only shows for pilots. *Fleet viewer* and *Vision* show for every role.
+**Assumption to confirm:** the *Pilot console* link only shows for pilots. *Fleet*, *Vision*, *Sync* and *Faces* show for every role.
 
 ## Folder structure
 
 ```
 airov-prototype/
 ├─ index.html            → redirects to login.html
-├─ login.html  pilot.html  viewer.html  vision.html
+├─ login.html  pilot.html  viewer.html  vision.html  sync.html  faces.html
 ├─ src/styles.css        ← the single source of styles (design tokens + shared components)
 ├─ assets/
 │  ├─ css/airov.css      ← compiled from src/styles.css (don't edit by hand)
@@ -46,9 +55,10 @@ airov-prototype/
 │  │  ├─ theme.js        colour mode (light / dark): loaded in <head>, remembers the choice
 │  │  ├─ app.js          session, header, toasts, copy, formatting
 │  │  ├─ data.js         mock API data
+│  │  ├─ map-data.js     Fleet viewer map overlays and seabed mosaics (mock)
 │  │  ├─ feed.js         simulated video feed + sonar image
 │  │  ├─ globe-gl.js     photo globe for the Fleet viewer (WebGL2)
-│  │  └─ login.js  pilot.js  viewer.js  vision.js
+│  │  └─ login.js  pilot.js  viewer.js  vision.js  sync.js  faces.js
 │  └─ vendor/            d3, topojson-client, Natural Earth land data (for the globe)
 │     └─ globe/          globe imagery, loaded only on the Fleet viewer (see below)
 └─ package.json          Tailwind build scripts
@@ -102,17 +112,53 @@ Light-mode accents are deepened so text in them keeps at least 4.5:1 contrast on
 NASA Visible Earth (Earth at Night, Blue Marble, plus water, terrain and cloud maps), public domain, taken from the [three-globe](https://github.com/vasturiano/three-globe) example set (MIT). Each image is stored in `assets/vendor/globe/earth-*.js` as a data URL, because browsers won't let WebGL read plain image files when a page is opened from disk (`file://`). About 1.7 MB loads in dark mode and 2.4 MB in light mode.
 - Logos swap with `logo-for-dark` (`airov-logo-reversed.svg`) and `logo-for-light` (`airov-logo.svg`).
 
+## Map layers and seabed mosaics (Fleet viewer)
+
+- **Layers** sits at the bottom left of the globe and opens the *Map layers* panel upwards. The button shows how many layers are on. Esc or the X closes the panel; it stays open while you drag the globe, so you can see each layer change.
+- Layers come in four groups. **Survey**: Seabed mosaics. **Maritime**: AIS vessels (they drift along their shipping lanes), Offshore platforms, Ports & chokepoints (round = port, diamond = chokepoint), Submarine cables. **Weather & hazards**: Tropical cyclones (track, dashed 72 h forecast and a widening cone), Earthquakes (sized by magnitude; ones from the past day ripple). **Display**: Day and night (the night side shaded, the sun marked where it is overhead), Grid (every 10°), Vehicle names.
+- Each row is a `switch` with what the layer shows and how many items it has. The whole row is clickable. Defaults: Seabed mosaics, Offshore platforms and Tropical cyclones on.
+- Layers draw on the globe canvas under the vehicle badges, in light and dark palettes (`GLOBE.dark` / `GLOBE.light` in `viewer.js`).
+- Under Seabed mosaics, each mosaic has **Locate** (turns and zooms the globe to it; its footprint pulses for a few seconds) and **View** (opens it), and one **Opacity** slider (`range`) sets how strongly every footprint shows. Hovering a mosaic, on the globe or in the list, highlights it; clicking it on the globe opens it.
+- A footprint draws as its real rectangle, with its survey lines, once it's big enough to see; smaller than that, a marker turned to the survey heading stands in for it.
+- The globe now zooms to 5× (it was 3×), so footprints can be seen; past that the imagery turns soft. Reset view eases the zoom back too.
+- The mosaic dialog shows the mosaic with a scale bar and coordinates, and its survey lines, resolution, frequency, coverage, targets flagged, date, the vehicle that collected it and the source XTF file. **Locate** closes it and finds the footprint; **Analyse** opens Vision.
+
+## Sync page
+
+- The page heading says what Sync does and, beside it, how this site is linked: *Cloud-relayed* (warn pill; its tooltip says why) or direct. **Pause all** pauses every transfer and becomes *Resume all*.
+- Four tiles: this device (name and ID with Copy), version, uptime and overall sync (percent, what's left, and a `progress` bar that turns aqua at 100%).
+- Shared folders: each row has its state (pill), path, a progress bar (Sea/Electric while syncing, aqua when up to date, warn when paused), size, how many devices share it and the current speed. Pause and Resume sit at the end of the row; a folder that is up to date has nothing to pause. **Add folder** asks for a name, a path and which devices to share with.
+- Devices: status dot, name and site, short device ID, link (Relay, Direct · QUIC), speeds in and out, and a status pill. **Add device** checks the ID's format (8 groups of 7 letters and digits) and adds it as *Waiting* until the other site adds this one.
+- Connectivity: Relay, Global discovery and Local discovery (On / Off pills), and the listen addresses (the count opens the list). When the link is relayed, a note explains why and how to get a direct link.
+- Recent events: newest first, each with a coloured dot (device, folder, system, problem), a plain sentence, how long ago and the event's name in the sync service's log (monospace), for whoever needs to look it up. Tabs: All, Devices, Folders, Problems.
+
+## Faces page
+
+- Two tabs pick the photo source. **Camera**: *Start camera* asks the browser for the camera, shows it mirrored with an oval face guide, and *Capture* takes a still (*Retake* starts again). If the camera can't open, the reason shows (blocked, none found, in use) with *Try again* and *Upload a photo instead*. **Upload photo**: a drop zone (drag a photo onto it, or choose one); *Replace* swaps it.
+- Each photo is checked for a face before it can be registered: *Checking the photo for a face…*, then *Face found* (aqua) or *No face found in this photo* (warn).
+- Name is required; Role or note is optional. Register shows what's missing next to the field, or above the button for the photo.
+- The registry lists everyone (photo or initials, role, date added, and how often they were seen this week), with search. Remove asks first.
+- The Fleet viewer's Face detection panel links here (*Manage registered faces*), and so does Vision's Faces tab (*Manage faces*).
+
+## Login page fits the window
+
+- The login page is always exactly the window's height, and it only scrolls when the content really can't fit.
+- The spacing in the entry panel (padding, gaps, role-card padding) shrinks smoothly as the window gets shorter, through one CSS variable, `--fit`. The comment above the entry panel in `login.html` gives the numbers.
+- Side by side (from 1024 px wide): the full design from 928 px tall, still no scrolling down to 720 px. Shorter than that, only the entry panel scrolls; the brand side stays put.
+- Stacked (narrower windows): the brand banner becomes a slim strip with the logo, and the headline shows only on windows at least 1280 px tall. The form fits without scrolling from about 840 px tall.
+
 ## App header on small screens
 
-- The nav uses short labels at every width: *Pilot*, *Fleet*, *Vision*.
+- The nav uses short labels at every width: *Pilot*, *Fleet*, *Vision*, *Sync*, *Faces*.
 - Below 640 px the header shows the A symbol instead of the wordmark (`airov-symbol.svg` in light mode, `airov-symbol-reversed.svg` in dark, the same colours as the A in each wordmark), and the colour-mode switch becomes one button.
 - Below 768 px the account button shows only the role icon. The full name is always in the account menu.
-- Everything fits from 360 px wide; on narrower phones the nav scrolls sideways.
+- Below 640 px the nav links are a little tighter (8 px side padding, 15 px text). Four links (every role but Pilot) fit from 390 px wide; with five, or on narrower phones, the nav scrolls sideways.
 
 Shared component classes: `btn` (`btn-primary`, `btn-secondary`, `btn-ghost`, `btn-danger`, `btn-sm`, `btn-lg`, `btn-icon`),
 `panel`, `field`, `field-label`, `value-box`, `pill` (`pill-live`, `pill-idle`, `pill-warn`, `pill-alert`), `live-dot`, `nav-link`, `tab`, `toggle` (`toggle-knob`, `toggle-on`/`toggle-off`), `dialog`,
 `mode-switch` (`mode-switch-compact` shows one button on phones), `logo-for-dark`, `logo-for-light`,
-`user-chip` (the account button in the header), `menu`, `menu-item`.
+`user-chip` (the account button in the header), `menu`, `menu-item`,
+`switch` (compact on/off for lists of settings, such as Map layers), `eyebrow` (small uppercase section label), `progress` (`data-tone="done"`, `"warn"`, `"alert"`), `range` (slider; set `--value` to fill it).
 
 ## Moving to Angular
 
@@ -129,6 +175,11 @@ Shared component classes: `btn` (`btn-primary`, `btn-secondary`, `btn-ghost`, `b
 | `theme.js` | `ThemeService` (a mode signal; an effect sets `data-color-mode` and saves the choice) + `<app-mode-switch>`; keep the first-paint part as a short script in `index.html` |
 | `pilot.html` | `PilotConsolePage`, `<app-stream-player>`, `<app-session-panel>`, `PilotSessionService` |
 | `viewer.html` | `FleetViewerPage`, `<app-fleet-globe>` (D3 badges over a WebGL photo globe from `globe-gl.js`), `<app-vehicle-compare>` (one `<app-vehicle-card>` per selected vehicle), `<app-stream-list>`, `<app-face-detection>`, `<app-watch-dialog>` |
+| `sync.html` | Data sync between sites: this device, version, uptime and overall progress; shared folders (Up to date, Syncing with speed, Paused) with Pause / Resume and Add folder; the other devices and how each is connected; connectivity (relay, discovery, listen addresses, and why a link is relayed); recent events with All / Devices / Folders / Problems tabs. Pause all stops every transfer. |
+| `faces.html` | The people face detection looks for. Register a person from the camera (with a face guide; Capture, Retake) or an uploaded photo (drop or choose); each photo is checked for a face first. The registry lists everyone with search and Remove (asks first). |
+| `viewer.html` → Map layers | `<app-map-layers [(layers)] [mosaics] (locate) (view)>`, `<app-mosaic-dialog [mosaic]>` (a tiled image viewer in production); overlay data from `MapOverlaysService`, `SurveyService` |
+| `sync.html` + `sync.js` | `SyncPage`, `<app-sync-summary>`, `<app-sync-folders>`, `<app-sync-devices>`, `<app-sync-connectivity>`, `<app-sync-events>`, `SyncService` (the sync service's REST API or event stream) |
+| `faces.html` + `faces.js` | `FacesPage`, `<app-face-capture>` (getUserMedia, drop zone), `<app-face-registry>`, `FacesService` |
 | `vision.html` | `VisionEditorPage`, `<app-vision-sidebar>`, `<app-workflow-canvas>` (or a library such as Foblex Flow), `<app-run-panel>`, `WorkflowStore` |
 | `feed.js` → `createFeed` | The real low-latency player (e.g. OvenPlayer for OME) |
 | `data.js` | API services |

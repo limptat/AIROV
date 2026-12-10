@@ -86,6 +86,11 @@
       live: '#45D6C5', pulse: '69,214,197', selected: '#00CCFF', markerEdge: '#020A1C',
       badge: 'rgba(5,22,50,0.85)', badgeRing: 'rgba(0,204,255,0.6)', icon: '#EAF2F5',
       badgeSelected: '#026BE3', iconSelected: '#FFFFFF', badgeShadow: 'rgba(0,0,0,0.5)',
+      // Map layers (see LAYER_GROUPS)
+      night: 'rgba(0,4,16,0.42)', twilight: 'rgba(0,4,16,0.18)', sun: '#F5B544', grid: 'rgba(234,242,245,0.14)',
+      cable: 'rgba(0,204,255,0.55)', ais: 'rgba(234,242,245,0.72)', platform: '#8FA3BF', port: '#EAF2F5', choke: '#F5B544',
+      storm: '#F5B544', stormFill: 'rgba(245,181,68,0.09)', quake: '#FF7A85', quakeFill: 'rgba(255,122,133,0.22)',
+      mosaic: '69,214,197', label: '#EAF2F5', halo: 'rgba(2,10,28,0.85)',
     },
     light: {
       glow: ['rgba(2,107,227,0.16)', 'rgba(2,107,227,0)'],
@@ -95,8 +100,229 @@
       live: '#00A08E', pulse: '0,160,142', selected: '#FFFFFF', markerEdge: '#FFFFFF',
       badge: 'rgba(255,255,255,0.95)', badgeRing: 'rgba(2,107,227,0.6)', icon: '#00338F',
       badgeSelected: '#026BE3', iconSelected: '#FFFFFF', badgeShadow: 'rgba(0,30,80,0.4)',
+      night: 'rgba(0,25,70,0.26)', twilight: 'rgba(0,25,70,0.11)', sun: '#D98A00', grid: 'rgba(0,51,143,0.16)',
+      cable: 'rgba(2,107,227,0.7)', ais: 'rgba(0,51,143,0.6)', platform: '#5A6E8A', port: '#00338F', choke: '#B36F00',
+      storm: '#B36F00', stormFill: 'rgba(217,138,0,0.16)', quake: '#C8323F', quakeFill: 'rgba(200,50,63,0.18)',
+      mosaic: '0,160,142', label: '#0B1E3F', halo: 'rgba(255,255,255,0.9)',
     },
   };
+
+  /* ── Map layers ───────────────────────────────────────────────────────────
+     Context drawn on the globe under the vehicles. Each layer is a switch in the Map layers panel (bottom left of the
+     globe); choices are remembered on this device. Counts come from the data each layer draws (map-data.js). */
+  const { MAP, MOSAICS } = AIROV;
+  const LAYER_GROUPS = [
+    { title: 'Survey', layers: [
+      { id: 'mosaics', label: 'Seabed mosaics', hint: 'Side-scan sonar, from XTF files', count: MOSAICS.length },
+    ] },
+    { title: 'Maritime', layers: [
+      { id: 'ais', label: 'AIS vessels', hint: 'Ship positions, moving along their routes', count: MAP.vessels.length },
+      { id: 'platforms', label: 'Offshore platforms', hint: 'Fixed and floating installations', count: MAP.platforms.length },
+      { id: 'ports', label: 'Ports & chokepoints', hint: 'Supply bases and narrow straits', count: MAP.ports.length },
+      { id: 'cables', label: 'Submarine cables', hint: 'Fibre routes on the seabed', count: MAP.cables.length },
+    ] },
+    { title: 'Weather & hazards', layers: [
+      { id: 'storms', label: 'Tropical cyclones', hint: 'Track and 72 h forecast', count: MAP.storms.length },
+      { id: 'quakes', label: 'Earthquakes', hint: 'M4.5 and above, past 7 days', count: MAP.quakes.length },
+    ] },
+    { title: 'Display', layers: [
+      { id: 'daynight', label: 'Day and night', hint: 'Where the sun is up right now' },
+      { id: 'grid', label: 'Grid', hint: 'Every 10° of latitude and longitude' },
+      { id: 'labels', label: 'Vehicle names', hint: 'Beside each badge' },
+    ] },
+  ];
+  const LAYER_KEY = 'airov.layers';
+  const layerOn = { mosaics: true, ais: false, platforms: true, ports: false, cables: false, storms: true, quakes: false, daynight: false, grid: false, labels: false };
+  let mosaicOpacity = 0.7;
+  try {
+    const saved = JSON.parse(localStorage.getItem(LAYER_KEY) || 'null');
+    if (saved?.on) Object.keys(layerOn).forEach((k) => { if (k in saved.on) layerOn[k] = Boolean(saved.on[k]); });
+    if (typeof saved?.opacity === 'number') mosaicOpacity = Math.min(1, Math.max(0.1, saved.opacity));
+  } catch {}
+  const saveLayers = () => { try { localStorage.setItem(LAYER_KEY, JSON.stringify({ on: layerOn, opacity: mosaicOpacity })); } catch {} };
+
+  // AIS lanes as great-circle segments, so vessels can be placed (and moved) along them
+  const LANES = MAP.lanes.map((pts) => {
+    const segs = pts.slice(1).map((b, i) => ({ a: pts[i], len: d3.geoDistance(pts[i], b), at: d3.geoInterpolate(pts[i], b) }));
+    return { segs, total: segs.reduce((n, s) => n + s.len, 0) };
+  });
+  function vesselPos(v) {
+    const lane = LANES[v.lane];
+    let d = (((v.t % 1) + 1) % 1) * lane.total;
+    const seg = lane.segs.find((s) => (d -= s.len) <= 0) || lane.segs.at(-1);
+    const [lon, lat] = seg.at(1 + d / seg.len);
+    return [lon + v.off[0], lat + v.off[1] * 0.6];
+  }
+
+  // Mosaic footprints: a rectangle lengthKm × widthKm turned to its heading; d3 wants small polygons wound clockwise
+  const KM = 111.32;
+  MOSAICS.forEach((m) => {
+    const h = (m.heading * Math.PI) / 180;
+    const along = [Math.sin(h), Math.cos(h)], across = [Math.cos(h), -Math.sin(h)];
+    const at = (u, v) => {
+      const east = along[0] * u + across[0] * v, north = along[1] * u + across[1] * v;
+      return [m.lon + east / (KM * Math.cos((m.lat * Math.PI) / 180)), m.lat + north / KM];
+    };
+    const L = m.lengthKm / 2, W = m.widthKm / 2;
+    let ring = [at(-L, -W), at(L, -W), at(L, W), at(-L, W), at(-L, -W)];
+    if (d3.geoArea({ type: 'Polygon', coordinates: [ring] }) > 2 * Math.PI) ring = ring.reverse();
+    m.footprint = { type: 'Polygon', coordinates: [ring] };
+    // Survey lines run along the footprint, evenly spaced across it (up to 9 drawn)
+    const n = Math.min(9, m.lines);
+    m.lineGeo = { type: 'MultiLineString', coordinates: Array.from({ length: n }, (_, i) => { const v = -W + ((i + 0.5) / n) * 2 * W; return [at(-L, v), at(L, v)]; }) };
+  });
+
+  // Where the sun is overhead now (ignores the equation of time; close enough to shade the globe)
+  function subsolar(date = new Date()) {
+    const start = Date.UTC(date.getUTCFullYear(), 0, 0);
+    const day = (date - start) / 864e5;
+    const decl = 23.44 * Math.sin(((2 * Math.PI) / 365) * (day - 81));
+    const hours = date.getUTCHours() + date.getUTCMinutes() / 60;
+    return [(12 - hours) * 15, decl];
+  }
+
+  let focusMosaic = null; // { id, until } — a Located mosaic pulses for a few seconds
+  let hoverMosaic = null;
+
+  function drawLayers(pal, now) {
+    const center = [-rotation[0], -rotation[1]];
+    const seen = (lon, lat) => d3.geoDistance([lon, lat], center) < Math.PI / 2 - 0.01;
+    ctx.save();
+
+    if (layerOn.daynight) {
+      const [slon, slat] = subsolar();
+      const anti = [slon + 180, -slat];
+      ctx.beginPath(); path(d3.geoCircle().center(anti).radius(96)()); ctx.fillStyle = pal.twilight; ctx.fill();
+      ctx.beginPath(); path(d3.geoCircle().center(anti).radius(90)()); ctx.fillStyle = pal.night; ctx.fill();
+      if (seen(slon, slat)) {
+        const [x, y] = projection([slon, slat]);
+        ctx.beginPath(); ctx.arc(x, y, 4.5 * dpr, 0, Math.PI * 2); ctx.fillStyle = pal.sun; ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, 9 * dpr, 0, Math.PI * 2); ctx.strokeStyle = pal.sun; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.2 * dpr; ctx.stroke(); ctx.globalAlpha = 1;
+      }
+    }
+
+    if (layerOn.grid) {
+      ctx.beginPath(); path(graticule); ctx.strokeStyle = pal.grid; ctx.lineWidth = 0.8 * dpr; ctx.stroke();
+    }
+
+    if (layerOn.cables) {
+      ctx.lineWidth = 1.3 * dpr; ctx.strokeStyle = pal.cable; ctx.setLineDash([]);
+      MAP.cables.forEach((c) => { ctx.beginPath(); path({ type: 'LineString', coordinates: c.route }); ctx.stroke(); });
+    }
+
+    if (layerOn.storms) {
+      MAP.storms.forEach((s) => {
+        // Forecast cone: circles that widen along the forecast, filled as one shape
+        ctx.beginPath();
+        s.forecast.forEach((p, i) => path(d3.geoCircle().center(p).radius(0.5 + i * 0.5)()));
+        ctx.fillStyle = pal.stormFill; ctx.fill();
+        ctx.lineWidth = 1.6 * dpr; ctx.strokeStyle = pal.storm;
+        ctx.beginPath(); path({ type: 'LineString', coordinates: s.track }); ctx.setLineDash([]); ctx.stroke();
+        ctx.beginPath(); path({ type: 'LineString', coordinates: s.forecast }); ctx.setLineDash([4 * dpr, 4 * dpr]); ctx.stroke(); ctx.setLineDash([]);
+        const [lon, lat] = s.track.at(-1);
+        if (!seen(lon, lat)) return;
+        const [x, y] = projection([lon, lat]);
+        // Cyclone symbol: a ring with two curled arms, slowly turning
+        const spin = reduced ? 0 : (now / 1800) % (Math.PI * 2);
+        ctx.save(); ctx.translate(x, y); ctx.rotate(-spin);
+        ctx.lineWidth = 2 * dpr; ctx.strokeStyle = pal.storm;
+        ctx.beginPath(); ctx.arc(0, 0, 4.5 * dpr, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, -4.5 * dpr, 7 * dpr, Math.PI * 0.5, Math.PI * 1.05); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 4.5 * dpr, 7 * dpr, Math.PI * 1.5, Math.PI * 2.05); ctx.stroke();
+        ctx.restore();
+        label(s.name, x + 13 * dpr, y + 4 * dpr, pal);
+      });
+    }
+
+    if (layerOn.mosaics) {
+      const pulse = reduced ? 0 : ((now / 1600) % 1);
+      MOSAICS.forEach((m) => {
+        if (!seen(m.lon, m.lat)) return;
+        const [x, y] = projection([m.lon, m.lat]);
+        const b = path.bounds(m.footprint);
+        const big = Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]) > 16 * dpr;
+        const focused = (focusMosaic?.id === m.id && now < focusMosaic.until) || hoverMosaic === m.id;
+        if (big) {
+          ctx.beginPath(); path(m.footprint);
+          ctx.fillStyle = `rgba(${pal.mosaic},${0.38 * mosaicOpacity})`; ctx.fill();
+          ctx.strokeStyle = `rgba(${pal.mosaic},${Math.min(1, 0.4 + mosaicOpacity)})`; ctx.lineWidth = 1.2 * dpr; ctx.stroke();
+          ctx.beginPath(); path(m.lineGeo); ctx.strokeStyle = `rgba(${pal.mosaic},${0.55 * mosaicOpacity})`; ctx.lineWidth = 0.8 * dpr; ctx.stroke();
+        } else {
+          // Too small to see at this zoom: a marker stands in for the footprint, turned to its heading,
+          // with three stripes for the survey lines
+          const s = 5.5 * dpr;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(((m.heading - 90) * Math.PI) / 180);
+          ctx.beginPath(); ctx.roundRect(-s * 1.6, -s, s * 3.2, s * 2, 2.5 * dpr);
+          ctx.fillStyle = `rgba(${pal.mosaic},${0.4 + 0.5 * mosaicOpacity})`; ctx.fill();
+          ctx.strokeStyle = pal.markerEdge; ctx.lineWidth = 1.5 * dpr; ctx.stroke();
+          ctx.strokeStyle = pal.markerEdge; ctx.globalAlpha = 0.55; ctx.lineWidth = 1 * dpr;
+          [-0.45, 0, 0.45].forEach((v) => { ctx.beginPath(); ctx.moveTo(-s * 1.15, v * s); ctx.lineTo(s * 1.15, v * s); ctx.stroke(); });
+          ctx.restore();
+        }
+        if (focused) {
+          const R = (big ? Math.max(b[1][0] - b[0][0], b[1][1] - b[0][1]) / 2 : 9 * dpr) + 6 * dpr;
+          ctx.beginPath(); ctx.arc(x, y, R + pulse * 12 * dpr, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(${pal.mosaic},${0.8 * (1 - pulse)})`; ctx.lineWidth = 2 * dpr; ctx.stroke();
+        }
+      });
+    }
+
+    if (layerOn.platforms) {
+      ctx.fillStyle = pal.platform;
+      MAP.platforms.forEach((p) => {
+        if (!seen(p.lon, p.lat)) return;
+        const [x, y] = projection([p.lon, p.lat]);
+        ctx.fillRect(x - 1.6 * dpr, y - 1.6 * dpr, 3.2 * dpr, 3.2 * dpr);
+      });
+    }
+
+    if (layerOn.ais) {
+      ctx.fillStyle = pal.ais;
+      MAP.vessels.forEach((v) => {
+        const [lon, lat] = vesselPos(v);
+        if (!seen(lon, lat)) return;
+        const [x, y] = projection([lon, lat]);
+        ctx.beginPath(); ctx.arc(x, y, 1.3 * dpr, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    if (layerOn.ports) {
+      MAP.ports.forEach((p) => {
+        if (!seen(p.lon, p.lat)) return;
+        const [x, y] = projection([p.lon, p.lat]);
+        const s = 4 * dpr;
+        ctx.beginPath();
+        if (p.kind === 'chokepoint') { ctx.moveTo(x, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s, y); ctx.closePath(); ctx.fillStyle = pal.choke; }
+        else { ctx.arc(x, y, s * 0.8, 0, Math.PI * 2); ctx.fillStyle = pal.port; }
+        ctx.fill(); ctx.strokeStyle = pal.markerEdge; ctx.lineWidth = 1.2 * dpr; ctx.stroke();
+      });
+    }
+
+    if (layerOn.quakes) {
+      const pulse = reduced ? 0 : ((now / 2000) % 1);
+      MAP.quakes.forEach((q) => {
+        if (!seen(q.lon, q.lat)) return;
+        const [x, y] = projection([q.lon, q.lat]);
+        const R = (2.5 + (q.mag - 4.5) * 3.2) * dpr;
+        ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2);
+        ctx.fillStyle = pal.quakeFill; ctx.fill(); ctx.strokeStyle = pal.quake; ctx.lineWidth = 1.2 * dpr; ctx.stroke();
+        if (pulse && q.hoursAgo < 24) { // past day: a ripple
+          ctx.beginPath(); ctx.arc(x, y, R + pulse * 10 * dpr, 0, Math.PI * 2);
+          ctx.globalAlpha = 1 - pulse; ctx.stroke(); ctx.globalAlpha = 1;
+        }
+      });
+    }
+    ctx.restore();
+  }
+
+  // Small text on the globe with a halo, so it reads over imagery
+  function label(text, x, y, pal) {
+    ctx.save();
+    ctx.font = `600 ${11 * dpr}px Archivo, system-ui, sans-serif`;
+    ctx.lineJoin = 'round'; ctx.lineWidth = 3 * dpr; ctx.strokeStyle = pal.halo; ctx.strokeText(text, x, y);
+    ctx.fillStyle = pal.label; ctx.fillText(text, x, y);
+    ctx.restore();
+  }
 
   // Ship icon for the vehicle badges (Lucide "ship", 24 x 24)
   const SHIP = new Path2D('M12 10.189V14M12 2v3M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6M19.38 20A11.6 11.6 0 0 0 21 14l-8.188-3.639a2 2 0 0 0-1.624 0L3 14a11.6 11.6 0 0 0 2.81 7.76M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1');
@@ -174,6 +400,8 @@
       ctx.strokeStyle = pal.rim; ctx.lineWidth = 1.2 * dpr; ctx.stroke();
     }
 
+    drawLayers(pal, now);
+
     // Vehicles: a round badge with a ship icon and a live dot. Hovered and selected draw on top;
     // a selected badge grows a little more while its card (or row) is hovered.
     const pulse = reduced ? 0 : ((now / 2400) % 1);
@@ -211,6 +439,7 @@
       ctx.fillStyle = pal.live; ctx.fill();
       ctx.lineWidth = 1.5 * dpr; ctx.strokeStyle = pal.markerEdge; ctx.stroke();
       ctx.restore();
+      if (layerOn.labels && !dim) label(s.name, x + R + 6 * dpr, y + 4 * dpr, pal);
     });
 
     positionTooltip();
@@ -225,10 +454,14 @@
       compareT = reduced ? want : compareT + (want - compareT) * (1 - Math.exp(-dt / 110));
       if (Math.abs(want - compareT) < 0.002) compareT = want;
     }
+    // AIS vessels drift along their lanes
+    const dt = Math.min(64, now - (lastTick || now));
+    if (layerOn.ais && !reduced) MAP.vessels.forEach((v) => { v.t += v.speed * dt; });
     lastTick = now;
     if (flight) {
       const t = Math.min(1, (now - flight.start) / flight.duration);
       rotation = flight.interp(d3.easeCubicInOut(t));
+      if (flight.zoom) zoom = flight.zoom(d3.easeCubicInOut(t));
       if (t >= 1) flight = null;
     } else if (autoRotate) {
       rotation[0] += 0.04;
@@ -238,15 +471,15 @@
     requestAnimationFrame(loop);
   }
 
-  function flyTo(stream) {
+  function flyTo(place, { zoomTo } = {}) {
     autoRotate = false;
-    const target = [-stream.lon, -Math.max(-50, Math.min(50, stream.lat)), 0];
+    const target = [-place.lon, -Math.max(-50, Math.min(50, place.lat)), 0];
     // Take the short way round
     const from = [...rotation];
     while (target[0] - from[0] > 180) target[0] -= 360;
     while (from[0] - target[0] > 180) target[0] += 360;
-    if (reduced) { rotation = target; draw(); return; }
-    flight = { start: performance.now(), duration: 900, interp: d3.interpolate(from, target) };
+    if (reduced) { rotation = target; if (zoomTo) zoom = zoomTo; draw(); return; }
+    flight = { start: performance.now(), duration: zoomTo ? 1400 : 900, interp: d3.interpolate(from, target), zoom: zoomTo ? d3.interpolate(zoom, zoomTo) : null };
   }
 
   function streamAt(clientX, clientY) {
@@ -263,11 +496,11 @@
   }
 
   function positionTooltip() {
-    const s = STREAMS.find((x) => x.id === hoverId);
+    const s = STREAMS.find((x) => x.id === hoverId) || MOSAICS.find((m) => m.id === hoverMosaic);
     if (!s || !isVisible(s)) { tooltip.hidden = true; return; }
     const [x, y] = projection([s.lon, s.lat]);
     tooltip.hidden = false;
-    tooltip.textContent = s.name;
+    tooltip.textContent = s.lines ? `${s.name} · seabed mosaic` : s.name;
     tooltip.style.left = `${x / dpr}px`;
     tooltip.style.top = `${y / dpr - 22}px`;
   }
@@ -282,27 +515,45 @@
       }),
   );
 
+  // A mosaic under the pointer: inside its footprint, or near its marker when it is too small to see
+  function mosaicAt(clientX, clientY) {
+    if (!layerOn.mosaics) return null;
+    const rect = canvas.getBoundingClientRect();
+    const px = (clientX - rect.left) * dpr, py = (clientY - rect.top) * dpr;
+    const lonlat = projection.invert([px, py]);
+    return MOSAICS.find((m) => {
+      if (d3.geoDistance([m.lon, m.lat], [-rotation[0], -rotation[1]]) > Math.PI / 2 - 0.01) return false;
+      if (lonlat && d3.geoContains(m.footprint, lonlat)) return true;
+      const [x, y] = projection([m.lon, m.lat]);
+      return Math.hypot(x - px, y - py) < 12 * dpr;
+    }) || null;
+  }
+
   canvas.addEventListener('click', (e) => {
     const s = streamAt(e.clientX, e.clientY);
-    if (s) select(s.id, { fly: false });
+    if (s) { select(s.id, { fly: false }); return; }
+    const m = mosaicAt(e.clientX, e.clientY);
+    if (m) openMosaic(m.id);
   });
   canvas.addEventListener('pointermove', (e) => {
     const s = streamAt(e.clientX, e.clientY);
     const id = s?.id ?? null;
     if (id !== hoverId) { hoverId = id; highlightList(); }
-    canvas.style.cursor = s ? 'pointer' : '';
+    hoverMosaic = s ? null : (mosaicAt(e.clientX, e.clientY)?.id ?? null);
+    canvas.style.cursor = s || hoverMosaic ? 'pointer' : '';
   });
-  canvas.addEventListener('pointerleave', () => { hoverId = null; highlightList(); });
+  canvas.addEventListener('pointerleave', () => { hoverId = null; hoverMosaic = null; highlightList(); });
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     setZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
   }, { passive: false });
 
-  function setZoom(value) { zoom = Math.max(0.7, Math.min(3, value)); draw(); }
+  const MAX_ZOOM = 5; // past this the globe imagery turns soft
+  function setZoom(value) { flight = null; zoom = Math.max(0.7, Math.min(MAX_ZOOM, value)); draw(); }
   $$('[data-zoom]').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.zoom === 'in') setZoom(zoom * 1.25);
     if (b.dataset.zoom === 'out') setZoom(zoom / 1.25);
-    if (b.dataset.zoom === 'reset') { zoom = 1; flight = { start: performance.now(), duration: 700, interp: d3.interpolate([...rotation], HOME) }; }
+    if (b.dataset.zoom === 'reset') flight = { start: performance.now(), duration: 900, interp: d3.interpolate([...rotation], HOME), zoom: d3.interpolate(zoom, 1) };
   }));
 
   const resized = new ResizeObserver(() => { measureInsets(); draw(); });
@@ -565,6 +816,148 @@
   watchDialog.addEventListener('click', (e) => { if (e.target === watchDialog) watchDialog.close(); });
   watchDialog.addEventListener('close', () => { watchFeed?.stop(); clearInterval(watchTimer); watching = null; });
   $('[data-w-copy]').addEventListener('click', (e) => AIROV.copy(watching?.id || '', e.currentTarget));
+
+  /* ════════════════════════════════════════════════════════════════════════
+     Map layers panel
+     ════════════════════════════════════════════════════════════════════════ */
+  const layersPanel = $('[data-layers-panel]');
+  const layersToggle = $('[data-layers-toggle]');
+  const layersBody = $('[data-layers-body]');
+  const LOCATE_ICON = '<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
+
+  function mosaicList() {
+    return `<div data-mosaic-list class="mb-2 ml-[1.375rem] border-l border-ice/10 pl-2 light:border-ice/15" ${layerOn.mosaics ? '' : 'hidden'}>
+      ${MOSAICS.map((m) => `
+        <div class="flex items-center gap-1.5 rounded-lg py-1.5 pr-1 pl-2 transition-colors hover:bg-ice/[0.04]" data-mosaic-row="${m.id}">
+          <span class="min-w-0 flex-1 leading-tight">
+            <span class="block truncate text-[13px] font-medium" title="${m.name}">${m.name}</span>
+            <span class="mt-0.5 block truncate font-mono text-[11px] text-ice/50">${m.lines} lines · ${m.res} m/px</span>
+          </span>
+          <button type="button" class="btn btn-ghost btn-sm btn-icon" data-mosaic-locate="${m.id}" aria-label="Locate ${m.name} on the globe" data-tip="Locate">${LOCATE_ICON}</button>
+          <button type="button" class="btn btn-secondary btn-sm px-2.5" data-mosaic-view="${m.id}" aria-label="View ${m.name}">View</button>
+        </div>`).join('')}
+      <label class="flex items-center gap-3 py-2 pr-1 pl-2 text-xs text-ice/60">
+        <span class="shrink-0">Opacity</span>
+        <input type="range" class="range" min="10" max="100" step="5" value="${Math.round(mosaicOpacity * 100)}" style="--value:${((mosaicOpacity * 100 - 10) / 90) * 100}%" data-mosaic-opacity aria-label="Mosaic opacity" />
+        <span class="w-9 shrink-0 text-right font-mono text-ice/70" data-mosaic-opacity-value>${Math.round(mosaicOpacity * 100)}%</span>
+      </label>
+    </div>`;
+  }
+
+  function renderLayers() {
+    layersBody.innerHTML = LAYER_GROUPS.map((g, gi) => `
+      <section class="pt-3" aria-labelledby="layer-group-${gi}">
+        <h3 id="layer-group-${gi}" class="eyebrow px-2 pb-1">${g.title}</h3>
+        <ul class="flex flex-col">
+          ${g.layers.map((l) => `
+          <li>
+            <div class="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-ice/[0.04]" data-layer-row="${l.id}">
+              <button type="button" role="switch" aria-checked="${layerOn[l.id]}" class="switch" data-layer="${l.id}" aria-labelledby="layer-${l.id}" ${l.hint ? `aria-describedby="layer-${l.id}-hint"` : ''}></button>
+              <span class="min-w-0 flex-1 leading-tight">
+                <span id="layer-${l.id}" class="block truncate text-sm font-medium">${l.label}</span>
+                ${l.hint ? `<span id="layer-${l.id}-hint" class="mt-0.5 block truncate text-xs text-ice/50">${l.hint}</span>` : ''}
+              </span>
+              ${l.count != null ? `<span class="shrink-0 font-mono text-xs text-ice/55">${AIROV.fmtNumber(l.count)}</span>` : ''}
+            </div>
+            ${l.id === 'mosaics' ? mosaicList() : ''}
+          </li>`).join('')}
+        </ul>
+      </section>`).join('');
+    syncLayerCount();
+  }
+
+  function syncLayerCount() {
+    const n = Object.values(layerOn).filter(Boolean).length;
+    $('[data-layers-count]').textContent = n;
+    $('[data-layers-on]').textContent = `${n} on`;
+    layersToggle.setAttribute('aria-label', `Map layers, ${n} on`);
+  }
+
+  function setLayer(id, on) {
+    layerOn[id] = on;
+    $(`[data-layer="${id}"]`, layersBody)?.setAttribute('aria-checked', String(on));
+    if (id === 'mosaics') $('[data-mosaic-list]', layersBody).hidden = !on;
+    saveLayers(); syncLayerCount(); draw();
+  }
+
+  // Opened from the keyboard (Enter / Space: click detail 0), focus moves to the first switch
+  function openLayers(open, { focus = false } = {}) {
+    layersPanel.hidden = !open;
+    layersToggle.setAttribute('aria-expanded', String(open));
+    if (open && focus) $('[data-layer]', layersBody)?.focus();
+  }
+  layersToggle.addEventListener('click', (e) => openLayers(layersPanel.hidden, { focus: e.detail === 0 }));
+  $('[data-layers-close]').addEventListener('click', () => { openLayers(false); layersToggle.focus(); });
+  layersPanel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); openLayers(false); layersToggle.focus(); } });
+
+  layersBody.addEventListener('click', (e) => {
+    const locate = e.target.closest('[data-mosaic-locate]');
+    const view = e.target.closest('[data-mosaic-view]');
+    if (locate) { locateMosaic(locate.dataset.mosaicLocate); return; }
+    if (view) { openMosaic(view.dataset.mosaicView); return; }
+    // The switch, or anywhere else on its row, turns a layer on or off
+    const row = e.target.closest('[data-layer-row]');
+    if (row) setLayer(row.dataset.layerRow, !layerOn[row.dataset.layerRow]);
+  });
+  layersBody.addEventListener('input', (e) => {
+    if (!e.target.matches('[data-mosaic-opacity]')) return;
+    const v = Number(e.target.value);
+    mosaicOpacity = v / 100;
+    e.target.style.setProperty('--value', `${((v - 10) / 90) * 100}%`);
+    $('[data-mosaic-opacity-value]', layersBody).textContent = `${v}%`;
+    saveLayers(); draw();
+  });
+  layersBody.addEventListener('pointerover', (e) => {
+    const id = e.target.closest('[data-mosaic-row]')?.dataset.mosaicRow ?? null;
+    if (id !== hoverMosaic) { hoverMosaic = id; draw(); }
+  });
+  layersBody.addEventListener('pointerleave', () => { hoverMosaic = null; });
+  renderLayers();
+
+  /* ── Seabed mosaics: locate on the globe, or open one ─────────────────── */
+  function locateMosaic(id) {
+    const m = MOSAICS.find((x) => x.id === id);
+    if (!m) return;
+    if (!layerOn.mosaics) setLayer('mosaics', true);
+    if (mosaicDialog.open) mosaicDialog.close();
+    flyTo(m, { zoomTo: 4.5 });
+    focusMosaic = { id, until: performance.now() + 6000 };
+    AIROV.toast(`${m.name}: ${m.lines} survey lines over ${AIROV.fmtNumber(m.area)} km²`);
+  }
+
+  const mosaicDialog = $('[data-mosaic-dialog]');
+  const mosaicStrips = $$('[data-mosaic-strips] canvas');
+  let mosaicShown = null;
+  function openMosaic(id) {
+    const m = MOSAICS.find((x) => x.id === id);
+    if (!m) return;
+    mosaicShown = m;
+    const set = (k, v) => { $(`[data-m="${k}"]`).textContent = v; };
+    set('name', m.name); set('region', `${m.field}, ${m.region}`);
+    set('lines', AIROV.fmtNumber(m.lines)); set('lines-short', `${m.lines} lines · ${m.freq}`);
+    set('res', `${m.res} m/px`); set('freq', m.freq); set('area', `${AIROV.fmtNumber(m.area)} km²`);
+    set('targets', AIROV.fmtNumber(m.targets)); set('acquired', m.acquired); set('by', m.by);
+    set('file', m.file); set('size', m.size);
+    set('scale', `${Math.round(96 * m.res)} m`);
+    set('coords', AIROV.fmtCoord(m.lat, m.lon));
+    mosaicDialog.showModal();
+    // Prototype: three side-scan swaths stand in for the mosaic; flagged targets get boxes (T1, T2 …)
+    requestAnimationFrame(() => {
+      const r = AIROV.rng(m.id);
+      let n = 0;
+      mosaicStrips.forEach((canvas, i) => {
+        const pts = Array.from({ length: Math.ceil(Math.min(9, m.targets) / 3) }, () => {
+          const side = r() < 0.5 ? 0.12 + r() * 0.3 : 0.58 + r() * 0.3; // either side of the nadir gap
+          return [side, 0.1 + r() * 0.8, 0.02 + r() * 0.025];
+        });
+        const boxes = pts.slice(0, i === 1 ? 1 : 2).map(([x, y, s]) => ({ x: x - s * 1.6, y: y - s * 0.9, w: s * 4.6, h: s * 1.8, label: `T${++n}` }));
+        AIROV.drawSonar(canvas, { seed: `${m.id}-${i}`, targets: pts, boxes });
+      });
+    });
+  }
+  $('[data-mosaic-close]').addEventListener('click', () => mosaicDialog.close());
+  mosaicDialog.addEventListener('click', (e) => { if (e.target === mosaicDialog) mosaicDialog.close(); });
+  $('[data-mosaic-locate]').addEventListener('click', () => mosaicShown && locateMosaic(mosaicShown.id));
 
   /* ════════════════════════════════════════════════════════════════════════
      Face detection

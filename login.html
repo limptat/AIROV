@@ -16,11 +16,11 @@
 
 
   <!-- ▼ app-login-page -->
-  <main class="grid min-h-dvh grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_minmax(440px,34rem)] lg:grid-rows-none">
+  <main class="grid min-h-dvh grid-rows-[1fr_auto] lg:h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(440px,34rem)] lg:grid-rows-[minmax(0,1fr)]">
 
     <!-- ▼ app-brand-panel -->
     <section
-      class="relative isolate flex flex-col justify-between overflow-hidden p-6 sm:min-h-[26rem] sm:p-10 lg:min-h-dvh lg:p-14
+      class="relative isolate flex flex-col justify-between overflow-hidden p-6 sm:p-10 lg:p-14
              [--ping-x:80%] [--ping-y:30%] lg:[--ping-x:66%] lg:[--ping-y:36%]"
       aria-label="AIROV">
 
@@ -63,7 +63,8 @@
       </a>
       <!-- ▲ app-logo -->
 
-      <div class="relative mt-12 hidden max-w-3xl sm:mt-16 sm:block">
+      <!-- Stacked (below lg), the headline shows only on very tall windows (from 1280px), so the form fits without scrolling. -->
+      <div class="relative mt-12 hidden max-w-3xl sm:mt-16 [@media(min-height:80rem)]:sm:block lg:block">
         <p class="text-[clamp(2.2275rem,4.6656vw,4.05rem)] font-semibold leading-[0.97] tracking-[-0.025em] text-ice [font-stretch:125%]">
           Intelligence<br />in Motion
         </p>
@@ -74,8 +75,16 @@
     </section>
     <!-- ▲ app-brand-panel -->
 
-    <!-- Entry panel -->
-    <section class="relative flex flex-col border-ice/[0.07] bg-trench px-6 py-8 sm:px-10 sm:py-10 lg:border-l lg:px-14 lg:py-14 light:border-ice/10">
+    <!-- Entry panel: fits the window, so the page scrolls only when it really can't fit.
+         The spacing (panel padding, gaps, card padding) grows with the window height: each value is
+         its tightest + --fit × (full − tightest) / 208, where --fit runs from 0 to 208px:
+           lg, side by side:     0 at 720px tall, full design from 928px. Shorter than 720px, only this panel scrolls.
+           sm–lg, stacked:       0 at 832px tall (the slim banner above takes 112px), full from 1040px.
+           phones:               0 at 840px tall, up to 72px (about the old phone spacing).
+         Angular: the same classes, or a host class in the component's styles with these three --fit values. -->
+    <section class="scroll-thin relative flex flex-col border-ice/[0.07] bg-trench px-6 sm:px-10 lg:min-h-0 lg:overflow-y-auto lg:border-l lg:px-14
+                    [--fit:clamp(0px,100dvh_-_52.5rem,4.5rem)] sm:[--fit:clamp(0px,100dvh_-_52rem,13rem)] lg:[--fit:clamp(0px,100dvh_-_45rem,13rem)]
+                    py-[calc(1.25rem_+_var(--fit)*36/208)] light:border-ice/10">
       <div class="mode-switch absolute top-4 right-4 sm:top-6 sm:right-6" role="group" aria-label="Colour mode">
         <button type="button" data-set-mode="light" aria-pressed="false" aria-label="Light mode" data-tip="Light mode">
           <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -90,7 +99,7 @@
         <h1 class="text-[1.8rem] font-semibold leading-tight tracking-[-0.01em] [font-stretch:112%]">AIROV Platform</h1>
         <p class="mt-2 text-base text-ice/65">Remote Operations Vehicle · Control System</p>
 
-        <form class="mt-8 space-y-7 sm:mt-10 sm:space-y-8" data-login-form novalidate>
+        <form class="mt-[calc(1.25rem_+_var(--fit)*20/208)] space-y-[calc(1.25rem_+_var(--fit)*12/208)]" data-login-form novalidate>
 
           <!-- Operator name -->
           <div>
@@ -113,9 +122,9 @@
           <!-- ▼ app-role-picker -->
           <fieldset>
             <legend class="text-sm font-medium text-ice">Role</legend>
-            <div class="mt-2.5 grid gap-3">
+            <div class="mt-2.5 grid gap-[calc(0.5rem_+_var(--fit)*4/208)]">
 
-              <label class="group flex cursor-pointer items-center gap-4 rounded-xl border border-ice/10 bg-abyss/40 p-4 transition-colors
+              <label class="group flex cursor-pointer items-center gap-4 rounded-xl border border-ice/10 bg-abyss/40 px-4 py-[calc(0.625rem_+_var(--fit)*6/208)] transition-colors
                             hover:border-ice/20
                             has-checked:border-electric/70 has-checked:bg-signature/30 light:has-checked:border-sea light:has-checked:bg-sea/[0.07]
                             has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-electric">
@@ -135,7 +144,7 @@
                 </span>
               </label>
 
-              <label class="group flex cursor-pointer items-center gap-4 rounded-xl border border-ice/10 bg-abyss/40 p-4 transition-colors
+              <label class="group flex cursor-pointer items-center gap-4 rounded-xl border border-ice/10 bg-abyss/40 px-4 py-[calc(0.625rem_+_var(--fit)*6/208)] transition-colors
                             hover:border-ice/20
                             has-checked:border-electric/70 has-checked:bg-signature/30 light:has-checked:border-sea light:has-checked:bg-sea/[0.07]
                             has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-electric">
@@ -156,7 +165,7 @@
                 </span>
               </label>
 
-              <label class="group flex cursor-pointer items-center gap-4 rounded-xl border border-ice/10 bg-abyss/40 p-4 transition-colors
+              <label class="group flex cursor-pointer items-center gap-4 rounded-xl border border-ice/10 bg-abyss/40 px-4 py-[calc(0.625rem_+_var(--fit)*6/208)] transition-colors
                             hover:border-ice/20
                             has-checked:border-electric/70 has-checked:bg-signature/30 light:has-checked:border-sea light:has-checked:bg-sea/[0.07]
                             has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-electric">
@@ -177,7 +186,7 @@
                 </span>
               </label>
 
-              <label class="group flex cursor-pointer items-center gap-4 rounded-xl border border-ice/10 bg-abyss/40 p-4 transition-colors
+              <label class="group flex cursor-pointer items-center gap-4 rounded-xl border border-ice/10 bg-abyss/40 px-4 py-[calc(0.625rem_+_var(--fit)*6/208)] transition-colors
                             hover:border-ice/20
                             has-checked:border-electric/70 has-checked:bg-signature/30 light:has-checked:border-sea light:has-checked:bg-sea/[0.07]
                             has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-electric">
@@ -215,7 +224,7 @@
         </form>
       </div>
 
-      <footer class="mx-auto mt-12 flex w-full max-w-[26rem] items-center justify-center gap-2 text-sm text-ice/45">
+      <footer class="mx-auto mt-[calc(1rem_+_var(--fit)*32/208)] flex w-full max-w-[26rem] items-center justify-center gap-2 text-sm text-ice/45">
         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
         <span>Secure local network. Every session is logged.</span>
       </footer>

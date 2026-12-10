@@ -211,7 +211,8 @@
            after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent after:transition-colors
            hover:after:bg-ice/20
            aria-[current=page]:text-ice aria-[current=page]:after:bg-electric
-           light:text-ice/72 light:aria-[current=page]:text-ice light:aria-[current=page]:after:bg-sea;
+           light:text-ice/72 light:aria-[current=page]:text-ice light:aria-[current=page]:after:bg-sea
+           max-sm:px-2 max-sm:text-[15px] max-sm:after:inset-x-2; /* phones: tighter, so four or five links fit beside the logo */
   }
 
   /* Tabs */
@@ -239,6 +240,41 @@
   .toggle-on, .toggle-off { @apply min-w-[1.1rem] text-center; } /* same width for "On" and "Off" */
   .toggle .toggle-on, .toggle[aria-checked="true"] .toggle-off { @apply hidden; }
   .toggle[aria-checked="true"] .toggle-on { @apply inline-block; }
+
+  /* Compact switch (role="switch") for a list of settings, such as Map layers: a 32 × 18 track with no text inside.
+     The row's own text names it (aria-labelledby). On is Sea Blue, like a ticked checkbox; .toggle (aqua) is for
+     switching a live process on, such as Face detection.
+     Markup: <button type="button" role="switch" aria-checked="false" class="switch" aria-labelledby="…"></button> */
+  .switch {
+    @apply relative inline-flex h-[18px] w-8 shrink-0 cursor-pointer rounded-full border border-ice/15 bg-ice/10 transition-colors outline-offset-2
+           hover:border-ice/30 focus-visible:outline-2 focus-visible:outline-electric
+           aria-checked:border-sea aria-checked:bg-sea aria-checked:hover:border-[#0A78F2] aria-checked:hover:bg-[#0A78F2]
+           light:border-ice/25 light:bg-ice/15;
+  }
+  .switch::after {
+    content: "";
+    @apply absolute top-[2px] left-[2px] size-3 rounded-full bg-ice/80 shadow transition-[left,background-color] motion-reduce:transition-none
+           light:bg-white light:shadow-[0_1px_2px_rgb(11_30_63/0.35)];
+  }
+  .switch[aria-checked="true"]::after { @apply left-[16px] bg-white; }
+
+  /* Small section label inside panels and menus (Map layers groups, Sync event groups). */
+  .eyebrow { @apply text-[11px] font-semibold tracking-[0.12em] text-ice/45 uppercase; }
+
+  /* Progress bar. The fill width is set inline (style="width: 62%"); data-tone="done" (aqua), "warn" or "alert" recolour it. */
+  .progress { @apply relative h-1.5 w-full overflow-hidden rounded-full bg-ice/10 light:bg-ice/12; }
+  .progress > span { @apply absolute inset-y-0 left-0 rounded-full bg-electric transition-[width] duration-700 ease-out motion-reduce:transition-none light:bg-sea; }
+  .progress[data-tone="done"] > span { @apply bg-aqua light:bg-[#00A08E]; }
+  .progress[data-tone="warn"] > span { @apply bg-warn; }
+  .progress[data-tone="alert"] > span { @apply bg-alert; }
+
+  /* Range slider (opacity, thresholds). The filled part follows --value (0%–100%), which the page script keeps in step. */
+  .range {
+    @apply h-1.5 w-full cursor-pointer appearance-none rounded-full outline-offset-4 focus-visible:outline-2 focus-visible:outline-electric;
+    background: linear-gradient(to right, var(--color-sea) var(--value, 50%), color-mix(in srgb, var(--color-ice) 15%, transparent) var(--value, 50%));
+  }
+  .range::-webkit-slider-thumb { @apply size-4 cursor-pointer appearance-none rounded-full border-2 border-white bg-sea shadow-md shadow-shade/40; }
+  .range::-moz-range-thumb { @apply size-4 cursor-pointer rounded-full border-2 border-white bg-sea shadow-md shadow-shade/40; }
 
   /* Colour-mode switch: two icon buttons, the current mode is pressed. Wired up by theme.js. */
   .mode-switch {

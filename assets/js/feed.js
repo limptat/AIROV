@@ -173,7 +173,7 @@
 
   function drawSonar(canvas, { seed = 'sonar', targets = [], boxes = [] } = {}) {
     if (!canvas.getBoundingClientRect().width) return; // not laid out yet (e.g. inside a hidden tab)
-    const { w, h } = fitCanvas(canvas);
+    const { w, h, dpr } = fitCanvas(canvas);
     const ctx = canvas.getContext('2d');
     const rand = rng(seed);
     const rowNoise = Array.from({ length: h }, () => rand());
@@ -205,9 +205,11 @@
       ctx.strokeStyle = '#F5B544'; ctx.lineWidth = Math.max(1.5, w / 200);
       ctx.strokeRect(x * w, y * h, bw * w, bh * h);
       if (label) {
-        ctx.font = `600 ${Math.max(10, w / 26)}px "JetBrains Mono", monospace`;
+        // Label size follows the image, up to a cap so big viewers (the mosaic dialog) keep small tags
+        const fs = Math.min(Math.max(10, w / 26), 12 * dpr), lh = Math.min(Math.max(14, w / 18), 17 * dpr);
+        ctx.font = `600 ${fs}px "JetBrains Mono", monospace`;
         const tw = ctx.measureText(label).width + 8;
-        ctx.fillStyle = '#F5B544'; ctx.fillRect(x * w, y * h - Math.max(14, w / 18), tw, Math.max(14, w / 18));
+        ctx.fillStyle = '#F5B544'; ctx.fillRect(x * w, y * h - lh, tw, lh);
         ctx.fillStyle = '#020A1C'; ctx.fillText(label, x * w + 4, y * h - 4);
       }
     });

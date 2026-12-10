@@ -25,6 +25,8 @@
       <a href="pilot.html" data-nav="pilot" data-roles="pilot" class="nav-link">Pilot</a>
       <a href="viewer.html" data-nav="viewer" class="nav-link">Fleet</a>
       <a href="vision.html" data-nav="vision" class="nav-link">Vision</a>
+      <a href="sync.html" data-nav="sync" class="nav-link">Sync</a>
+      <a href="faces.html" data-nav="faces" class="nav-link">Faces</a>
     </nav>
     <div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
       <div class="mode-switch mode-switch-compact" role="group" aria-label="Colour mode">
@@ -101,6 +103,35 @@
           <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
         </button>
       </div>
+
+      <!-- ▼ app-map-layers
+           Context drawn on the globe under the vehicles: survey mosaics, maritime traffic and infrastructure, weather and
+           hazards, and display aids. The Layers button (bottom left) opens the panel upwards; each row is a switch with
+           what it shows and how many are in the data. Choices are remembered on this device (localStorage, airov.layers).
+           Seabed mosaics list each mosaic with Locate (turns the globe to it) and View (opens the mosaic), and one Opacity
+           slider for every footprint.
+           Angular: <app-map-layers [(layers)] [mosaics] (locate) (view)>; layer rows are a CDK-free list of switches. -->
+      <div data-layers class="absolute bottom-4 left-4 z-30 lg:bottom-6 lg:left-6">
+        <div id="layers-panel" data-layers-panel hidden role="region" aria-labelledby="layers-title"
+             class="absolute bottom-full left-0 mb-2 flex max-h-[calc(max(62vh,420px)-5rem)] w-[min(20rem,calc(100vw-2rem))] flex-col rounded-2xl border border-ice/10 bg-abyss/85 shadow-2xl shadow-shade/40 backdrop-blur-md transition-[opacity,translate] duration-200 starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none lg:max-h-[calc(100dvh-11rem)] light:border-ice/12 light:bg-trench/95">
+          <div class="flex shrink-0 items-center justify-between gap-3 border-b border-ice/[0.07] py-3 pr-2 pl-4 light:border-ice/10">
+            <div class="flex items-center gap-2.5">
+              <h2 id="layers-title" class="panel-title">Map layers</h2>
+              <span class="pill pill-idle h-6 px-2.5 text-xs" data-layers-on>0 on</span>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm btn-icon" data-layers-close aria-label="Close map layers">
+              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div data-layers-body class="scroll-thin min-h-0 flex-1 overflow-y-auto px-2 pt-1 pb-3"></div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm bg-abyss/70 light:bg-trench/90" data-layers-toggle aria-expanded="false" aria-controls="layers-panel">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m2 12 9.17 4.18a2 2 0 0 0 1.66 0L22 12"/><path d="m2 17 9.17 4.18a2 2 0 0 0 1.66 0L22 17"/></svg>
+          Layers
+          <span data-layers-count class="rounded-full bg-ice/10 px-1.5 font-mono text-[11px] text-ice/80">0</span>
+        </button>
+      </div>
+      <!-- ▲ app-map-layers -->
 
       <!-- Hover label -->
       <div data-tooltip hidden class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-md border border-ice/10 bg-hull/95 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shadow-lg"></div>
@@ -226,6 +257,7 @@
             <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             Register a face
           </button>
+          <a href="faces.html" class="btn btn-ghost btn-sm mt-1.5 w-full">Manage registered faces</a>
         </div>
         </div>
       </section>
@@ -287,6 +319,65 @@
     </div>
   </dialog>
 
+  <!-- ▼ Seabed mosaic (from Map layers → Seabed mosaics → View)
+       The mosaic image (side-scan sonar, stitched from the survey lines in an XTF file) with a scale bar and its survey
+       details; Locate turns the globe to its footprint, Analyse opens it in Vision.
+       Angular: <app-mosaic-dialog [mosaic]>; the canvas becomes a tiled image viewer (e.g. OpenSeadragon or a map tile layer). -->
+  <dialog data-mosaic-dialog class="dialog w-[min(72rem,calc(100vw-2rem))]" aria-labelledby="mosaic-title">
+    <div class="flex items-center justify-between gap-4 border-b border-ice/[0.07] px-5 py-4">
+      <div class="min-w-0">
+        <h2 id="mosaic-title" class="truncate text-lg font-semibold" data-m="name"></h2>
+        <p class="truncate text-sm text-ice/55" data-m="region"></p>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm btn-icon" data-mosaic-close aria-label="Close mosaic">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="grid lg:grid-cols-[minmax(0,1fr)_17rem]">
+      <div data-color-mode="dark" class="relative aspect-[16/10] bg-black">
+        <!-- Three neighbouring swaths, side by side, each with its nadir gap down the middle -->
+        <div class="absolute inset-0 grid grid-cols-3" data-mosaic-strips aria-hidden="true">
+          <canvas class="size-full"></canvas><canvas class="size-full"></canvas><canvas class="size-full"></canvas>
+        </div>
+        <div class="pointer-events-none absolute inset-0 flex flex-col justify-between p-3 font-mono text-[11px] text-ice/90 sm:p-4 sm:text-xs">
+          <div class="flex items-start justify-between gap-3">
+            <span class="rounded-md bg-abyss/70 px-2 py-1 font-sans text-xs font-semibold tracking-wide">Side-scan mosaic</span>
+            <span class="rounded-md bg-abyss/70 px-2 py-1" data-m="lines-short"></span>
+          </div>
+          <div class="flex items-end justify-between gap-3">
+            <span class="flex flex-col gap-1 rounded-md bg-abyss/70 px-2.5 py-2">
+              <span class="block h-1 w-24 border-x border-b border-ice/90" aria-hidden="true"></span>
+              <span data-m="scale"></span>
+            </span>
+            <span class="hidden rounded-md bg-abyss/70 px-2 py-1 sm:block" data-m="coords"></span>
+          </div>
+        </div>
+      </div>
+      <div class="flex min-h-0 flex-col">
+        <dl class="grid grid-cols-2 content-start gap-x-4 gap-y-4 p-5 text-sm">
+          <div><dt class="eyebrow-stat">Survey lines</dt><dd class="mt-0.5 font-mono text-electric light:text-signature" data-m="lines"></dd></div>
+          <div><dt class="eyebrow-stat">Resolution</dt><dd class="mt-0.5 font-mono text-electric light:text-signature" data-m="res"></dd></div>
+          <div><dt class="eyebrow-stat">Frequency</dt><dd class="mt-0.5 font-mono text-electric light:text-signature" data-m="freq"></dd></div>
+          <div><dt class="eyebrow-stat">Coverage</dt><dd class="mt-0.5 font-mono text-electric light:text-signature" data-m="area"></dd></div>
+          <div><dt class="eyebrow-stat">Targets flagged</dt><dd class="mt-0.5 font-mono text-electric light:text-signature" data-m="targets"></dd></div>
+          <div><dt class="eyebrow-stat">Acquired</dt><dd class="mt-0.5 text-electric light:text-signature" data-m="acquired"></dd></div>
+          <div class="col-span-2"><dt class="eyebrow-stat">Collected by</dt><dd class="mt-0.5 text-electric light:text-signature" data-m="by"></dd></div>
+          <div class="col-span-2">
+            <dt class="eyebrow-stat">Source file</dt>
+            <dd class="mt-0.5 flex items-center gap-2">
+              <span class="min-w-0 flex-1 truncate font-mono text-[13px] text-ice/80" data-m="file"></span>
+              <span class="shrink-0 font-mono text-xs text-ice/45" data-m="size"></span>
+            </dd>
+          </div>
+        </dl>
+        <div class="mt-auto flex gap-2 px-5 pb-5">
+          <button type="button" class="btn btn-secondary btn-sm flex-1" data-mosaic-locate><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Locate</button>
+          <a href="vision.html" class="btn btn-primary btn-sm flex-1"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="1"/><path d="M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0"/></svg>Analyse</a>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <!-- ▼ Register a face -->
   <dialog data-register-dialog class="dialog" aria-labelledby="register-title">
     <form method="dialog" data-register-form class="p-6" novalidate>
@@ -325,6 +416,7 @@
   <script src="assets/js/app.js"></script>
   <script src="assets/js/data.js"></script>
   <script src="assets/js/feed.js"></script>
+  <script src="assets/js/map-data.js"></script>
   <script src="assets/js/globe-gl.js"></script>
   <script src="assets/js/viewer.js"></script>
 </body>
