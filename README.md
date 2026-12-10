@@ -12,21 +12,21 @@ You don't need a server, internet access or a build step.
 
 | Page | What it covers |
 | --- | --- |
-| `login.html` | Operator name and role: Pilot, Surveyor, Model owner or Viewer. Logging in opens the Pilot console (Pilot), Vision (Surveyor; Model owner on the Models tab) or the Fleet viewer (Viewer). |
+| `login.html` | Operator name and role: Pilot, Surveyor, Model owner or Viewer. There's no password: *Enter as …* opens the Pilot console (Pilot), Vision (Surveyor; Model owner on the Models tab) or the Fleet viewer (Viewer). |
 | `pilot.html` | No session → session open, waiting for the encoder → live → player error. Shows the stream key (hidden by default, with Show and Copy), the session details and an End session confirmation. |
 | `viewer.html` | Globe of live ROV streams (drag, zoom, select), a panel to compare the selected vehicles, a stream list with search and Region, Depth and Task filters (vehicles that don't match dim on the globe), the watch player and face detection (on/off, register a face). |
 | `vision.html` | Workflow editor: workflow list, node library (click or drag to add), a canvas (pan, zoom, move nodes, connect ports, delete, undo/redo), an editable workflow type (menu at the canvas's top left, with an *Enter new type* field for any other type), a minimap, and Run with Log, Results and Stream tabs. |
 
 **Things to try**
 - Switch between light and dark with the sun / moon buttons in the header (or at the top of the entry panel). The choice is remembered and applies to every page and open tab.
-- Log in as a Pilot, then start a session. The encoder "connects" after 5 seconds.
+- Enter as a Pilot, then start a session. The encoder "connects" after 5 seconds.
 - In Vision, set Confidence filter → Min confidence to `0.1`, then run again. Results go from 1 detection to 2.
 - In Vision, drag from an output port to an input port. Ports only connect when they carry the same data type (the port colours show the type).
 
 **Prototype-only behaviour** (remove or replace for production)
 - The Pilot console has a dashed "Prototype state" bar for switching between session states.
 - Video feeds and sonar images are drawn on a canvas. They stand in for the real player and real data.
-- If you open a page directly, without logging in, it uses a "Demo operator".
+- If you open a page directly, without entering from the login page, it uses a "Demo operator".
 - Mock data (streams, workflows, models, faces) is in `assets/js/data.js`.
 
 **Assumption to confirm:** the *Pilot console* link only shows for pilots. *Fleet viewer* and *Vision* show for every role.

@@ -18,13 +18,13 @@
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
   /* ── Session ─────────────────────────────────────────────────────────────
-     Logged in for this browser session (sessionStorage): the operator's name and role. Log out forgets them. */
+     Kept for this browser session (sessionStorage): the operator's name and role. Exit forgets them. */
   const session = {
     get() { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch { return null; } },
     set(value) { try { sessionStorage.setItem(KEY, JSON.stringify(value)); } catch {} },
     clear() { try { sessionStorage.removeItem(KEY); } catch {} },
   };
-  // Older builds could keep a remembered log-in on this device; drop it.
+  // Older builds could remember the operator on this device for 14 days; drop it.
   try { localStorage.removeItem(KEY); } catch {}
 
   function initials(name = '') {
@@ -37,7 +37,7 @@
 
   /* ── App header ──────────────────────────────────────────────────────── */
   function initShell({ page, defaultRole = 'viewer' } = {}) {
-    // Pages open directly (without signing in) use a demo operator so they can be reviewed.
+    // Pages opened directly (without entering from the login page) use a demo operator so they can be reviewed.
     const operator = session.get() || { name: 'Demo operator', role: defaultRole, demo: true };
 
     document.querySelectorAll('[data-operator-name]').forEach((el) => { el.textContent = operator.name; });
@@ -65,7 +65,7 @@
     return operator;
   }
 
-  // Same icons as the role picker on the sign-in page
+  // Same icons as the role picker on the login page
   const ROLE_ICON = {
     pilot: '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>',
     surveyor: '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>',

@@ -5,11 +5,12 @@
        operatorName: ['', [Validators.required, Validators.minLength(2)]],
        role: ['viewer' as Role],   // type Role = 'pilot' | 'surveyor' | 'model-owner' | 'viewer'
      });
-   On submit → SessionService.signIn(value) → router.navigate([ROUTES[role]])
+   No password: the operator enters with a name and a role.
+   On submit → SessionService.start(value) → router.navigate([ROUTES[role]])
    Sonar contacts → a small SonarMapComponent: setInterval in ngOnInit, cleared in ngOnDestroy
    ────────────────────────────────────────────────────────────────────────── */
 (() => {
-  // Where each role lands after logging in. Surveyors review AI results and model owners manage models, both in Vision.
+  // Where each role lands after entering. Surveyors review AI results and model owners manage models, both in Vision.
   const ROUTES = { pilot: 'pilot.html', surveyor: 'vision.html', 'model-owner': 'vision.html', viewer: 'viewer.html' };
   const LABELS = AIROV.ROLE_LABEL;
 
@@ -29,7 +30,7 @@
     const radio = form.querySelector(`input[name="role"][value="${previous.role}"]`);
     if (radio) radio.checked = true;
   }
-  submitLbl.textContent = `Log in as ${LABELS[role()]}`;
+  submitLbl.textContent = `Enter as ${LABELS[role()]}`;
 
   function validate() {
     const value = nameInput.value.trim();
@@ -51,11 +52,11 @@
   function setSubmitting(isSubmitting) {
     submitBtn.disabled = isSubmitting;
     spinner.classList.toggle('hidden', !isSubmitting);
-    submitLbl.textContent = isSubmitting ? 'Logging in…' : `Log in as ${LABELS[role()]}`;
+    submitLbl.textContent = isSubmitting ? 'Entering…' : `Enter as ${LABELS[role()]}`;
   }
 
   form.addEventListener('change', (e) => {
-    if (e.target.name === 'role') submitLbl.textContent = `Log in as ${LABELS[role()]}`;
+    if (e.target.name === 'role') submitLbl.textContent = `Enter as ${LABELS[role()]}`;
   });
   // The error shows once the field has been left with something in it (or on submit), then updates as you type
   nameInput.addEventListener('input', () => { if (touched) check(); });
