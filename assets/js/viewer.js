@@ -847,7 +847,7 @@
   function renderLayers() {
     layersBody.innerHTML = LAYER_GROUPS.map((g, gi) => `
       <section class="pt-3" aria-labelledby="layer-group-${gi}">
-        <h3 id="layer-group-${gi}" class="eyebrow px-2 pb-1">${g.title}</h3>
+        <h3 id="layer-group-${gi}" class="group-label px-2 pb-1">${g.title}</h3>
         <ul class="flex flex-col">
           ${g.layers.map((l) => `
           <li>

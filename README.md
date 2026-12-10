@@ -158,7 +158,7 @@ Shared component classes: `btn` (`btn-primary`, `btn-secondary`, `btn-ghost`, `b
 `panel`, `field`, `field-label`, `value-box`, `pill` (`pill-live`, `pill-idle`, `pill-warn`, `pill-alert`), `live-dot`, `nav-link`, `tab`, `toggle` (`toggle-knob`, `toggle-on`/`toggle-off`), `dialog`,
 `mode-switch` (`mode-switch-compact` shows one button on phones), `logo-for-dark`, `logo-for-light`,
 `user-chip` (the account button in the header), `menu`, `menu-item`,
-`switch` (compact on/off for lists of settings, such as Map layers), `eyebrow` (small uppercase section label), `progress` (`data-tone="done"`, `"warn"`, `"alert"`), `range` (slider; set `--value` to fill it).
+`switch` (compact on/off for lists of settings, such as Map layers), `group-label` (small uppercase label over a group of rows), `progress` (`data-tone="done"`, `"warn"`, `"alert"`), `range` (slider; set `--value` to fill it).
 
 ## Moving to Angular
 

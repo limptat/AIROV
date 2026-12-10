@@ -253,13 +253,14 @@
   }
   .switch::after {
     content: "";
-    @apply absolute top-[2px] left-[2px] size-3 rounded-full bg-ice/80 shadow transition-[left,background-color] motion-reduce:transition-none
-           light:bg-white light:shadow-[0_1px_2px_rgb(11_30_63/0.35)];
+    @apply absolute top-[2px] left-[2px] size-3 rounded-full bg-ice/80 shadow transition-[left,background-color] motion-reduce:transition-none;
   }
+  /* Light mode: a white knob with a soft shadow (the light: variant can't follow a pseudo-element, so it's written out) */
+  .switch:where([data-color-mode="light"] *):not(:where([data-color-mode="dark"] *))::after { @apply bg-white shadow-[0_1px_2px_rgb(11_30_63/0.35)]; }
   .switch[aria-checked="true"]::after { @apply left-[16px] bg-white; }
 
-  /* Small section label inside panels and menus (Map layers groups, Sync event groups). */
-  .eyebrow { @apply text-[11px] font-semibold tracking-[0.12em] text-ice/45 uppercase; }
+  /* Small uppercase label over a group of rows in a panel or menu (Map layers: Survey, Maritime …). */
+  .group-label { @apply text-[11px] font-semibold tracking-[0.12em] text-ice/45 uppercase; }
 
   /* Progress bar. The fill width is set inline (style="width: 62%"); data-tone="done" (aqua), "warn" or "alert" recolour it. */
   .progress { @apply relative h-1.5 w-full overflow-hidden rounded-full bg-ice/10 light:bg-ice/12; }
