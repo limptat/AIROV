@@ -10,7 +10,7 @@
      WorkflowRunner         POST /workflows/:id/runs, then stream log events (SSE / WebSocket)
    ────────────────────────────────────────────────────────────────────────── */
 (() => {
-  AIROV.initShell({ page: 'vision', defaultRole: 'viewer' });
+  const operator = AIROV.initShell({ page: 'vision', defaultRole: 'viewer' });
 
   const { NODE_TYPES, CATEGORIES, PORT_TYPES, WORKFLOWS, MODELS, FACES, STREAMS } = AIROV;
   const CAT = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
@@ -868,6 +868,8 @@
     $$('[data-side-tab]').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
     $$('[data-side-panel]').forEach((p) => { p.hidden = p.dataset.sidePanel !== tab.dataset.sideTab; });
   }));
+  // Model owners register, approve and retire models, so they start on the Models tab.
+  if (operator.role === 'model-owner') $('[data-side-tab="models"]').click();
   $$('[data-run-tab]').forEach((tab) => tab.addEventListener('click', () => showRunTab(tab.dataset.runTab)));
   $('[data-log-clear]').addEventListener('click', () => { doc.logs = []; renderLog(); });
   $('[data-run-view="results"]').addEventListener('click', (e) => {

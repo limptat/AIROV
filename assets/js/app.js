@@ -12,37 +12,20 @@
    ────────────────────────────────────────────────────────────────────────── */
 (() => {
   const KEY = 'airov.operator';
-  const ROLE_LABEL = { pilot: 'Pilot', viewer: 'Viewer' };
+  const ROLE_LABEL = { pilot: 'Pilot', surveyor: 'Surveyor', 'model-owner': 'Model owner', viewer: 'Viewer' };
 
   const prefersReducedMotion = () =>
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
   /* ── Session ─────────────────────────────────────────────────────────────
-     Signed in for this browser session (sessionStorage). With "Remember me" on the login page, also kept on this device
-     for 14 days (localStorage, with an expiry), so the operator stays signed in after closing the browser.
-     Only the operator's name and role are kept, never the password. Log out forgets both. */
-  const REMEMBER_DAYS = 14;
+     Logged in for this browser session (sessionStorage): the operator's name and role. Log out forgets them. */
   const session = {
-    get() {
-      try {
-        const now = JSON.parse(sessionStorage.getItem(KEY));
-        if (now) return now;
-        const kept = JSON.parse(localStorage.getItem(KEY));
-        if (kept && kept.expires > Date.now()) return kept;
-        if (kept) localStorage.removeItem(KEY); // expired
-      } catch {}
-      return null;
-    },
-    set(value, { remember = false } = {}) {
-      try {
-        sessionStorage.setItem(KEY, JSON.stringify(value));
-        if (remember) localStorage.setItem(KEY, JSON.stringify({ ...value, remember: true, expires: Date.now() + REMEMBER_DAYS * 86_400_000 }));
-        else localStorage.removeItem(KEY);
-      } catch {}
-    },
-    clear() { try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch {} },
-    REMEMBER_DAYS,
+    get() { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch { return null; } },
+    set(value) { try { sessionStorage.setItem(KEY, JSON.stringify(value)); } catch {} },
+    clear() { try { sessionStorage.removeItem(KEY); } catch {} },
   };
+  // Older builds could keep a remembered log-in on this device; drop it.
+  try { localStorage.removeItem(KEY); } catch {}
 
   function initials(name = '') {
     const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -59,7 +42,8 @@
 
     document.querySelectorAll('[data-operator-name]').forEach((el) => { el.textContent = operator.name; });
     document.querySelectorAll('[data-operator-role]').forEach((el) => { el.textContent = ROLE_LABEL[operator.role] || operator.role; });
-    // The header avatar shows the operator's role (controller = Pilot, eye = Viewer); initials only if the role is unknown.
+    // The header avatar shows the operator's role icon (controller = Pilot, clipboard = Surveyor, chip = Model owner,
+    // eye = Viewer); initials only if the role is unknown.
     document.querySelectorAll('[data-operator-avatar]').forEach((el) => {
       const icon = ROLE_ICON[operator.role];
       if (icon) el.innerHTML = icon.replace('size-3.5', 'size-4'); else el.textContent = initials(operator.name);
@@ -84,7 +68,8 @@
   // Same icons as the role picker on the sign-in page
   const ROLE_ICON = {
     pilot: '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>',
-    viewer: '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>',
+    surveyor: '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>',
+    'model-owner': '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="8" height="8" x="8" y="8" rx="1"/><path d="M7 2v2M12 2v2M17 2v2M7 20v2M12 20v2M17 20v2M2 7h2M2 12h2M2 17h2M20 7h2M20 12h2M20 17h2"/></svg>',    viewer: '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>',
   };
 
   /* ── Menus (menu button pattern) ─────────────────────────────────────────

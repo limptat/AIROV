@@ -12,7 +12,7 @@ You don't need a server, internet access or a build step.
 
 | Page | What it covers |
 | --- | --- |
-| `login.html` | Operator name, password (with Show / Hide), Remember me for 14 days, and role (Pilot or Viewer). Logging in opens the Pilot console or the Fleet viewer. |
+| `login.html` | Operator name and role: Pilot, Surveyor, Model owner or Viewer. Logging in opens the Pilot console (Pilot), Vision (Surveyor; Model owner on the Models tab) or the Fleet viewer (Viewer). |
 | `pilot.html` | No session → session open, waiting for the encoder → live → player error. Shows the stream key (hidden by default, with Show and Copy), the session details and an End session confirmation. |
 | `viewer.html` | Globe of live ROV streams (drag, zoom, select), a panel to compare the selected vehicles, a stream list with search and Region, Depth and Task filters (vehicles that don't match dim on the globe), the watch player and face detection (on/off, register a face). |
 | `vision.html` | Workflow editor: workflow list, node library (click or drag to add), a canvas (pan, zoom, move nodes, connect ports, delete, undo/redo), an editable workflow type (menu at the canvas's top left, with an *Enter new type* field for any other type), a minimap, and Run with Log, Results and Stream tabs. |
@@ -27,11 +27,9 @@ You don't need a server, internet access or a build step.
 - The Pilot console has a dashed "Prototype state" bar for switching between session states.
 - Video feeds and sonar images are drawn on a canvas. They stand in for the real player and real data.
 - If you open a page directly, without logging in, it uses a "Demo operator".
-- The login page accepts any password. It isn't checked or stored anywhere.
-- *Remember me for 14 days* keeps the operator's name and role (never the password) in `localStorage` with an expiry, so opening the platform (`index.html`) goes straight to the Pilot console or Fleet viewer until it expires; *Log out* forgets it. In production this would be a long-lived session token from the sign-in service. Saving the password itself is left to the browser's password manager (the field uses `autocomplete="current-password"`).
 - Mock data (streams, workflows, models, faces) is in `assets/js/data.js`.
 
-**Assumption to confirm:** the *Pilot console* link only shows for pilots. *Fleet viewer* and *Vision* show for both roles.
+**Assumption to confirm:** the *Pilot console* link only shows for pilots. *Fleet viewer* and *Vision* show for every role.
 
 ## Folder structure
 
