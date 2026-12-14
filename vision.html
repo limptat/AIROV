@@ -28,6 +28,11 @@
       <a href="sync.html" data-nav="sync" class="nav-link">Sync</a>
       <a href="faces.html" data-nav="faces" class="nav-link">Faces</a>
     </nav>
+    <!-- Fleet status: how many vehicles are streaming right now, on every page (from lg). Opens the Fleet viewer.
+         None live: "No active streams". Angular: part of <app-header>, from StreamsService.active$(). -->
+    <a href="viewer.html" data-fleet-status class="pill pill-live hidden shrink-0 transition-colors hover:border-aqua/60 lg:inline-flex" data-tip="Open the Fleet viewer">
+      <span class="live-dot"></span><span data-fleet-count>Live</span>
+    </a>
     <div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
       <div class="mode-switch mode-switch-compact" role="group" aria-label="Colour mode">
         <button type="button" data-set-mode="light" aria-pressed="false" aria-label="Light mode" data-tip="Light mode">

@@ -56,6 +56,17 @@
       if (roles && !roles.includes(operator.role)) link.hidden = true;
     });
 
+    // Fleet status in the header: how many vehicles are streaming now (from the mock streams on this prototype)
+    const live = window.AIROV.STREAMS?.length ?? 0;
+    document.querySelectorAll('[data-fleet-status]').forEach((el) => {
+      el.classList.toggle('pill-live', live > 0);
+      el.classList.toggle('pill-idle', !live);
+      el.querySelector('[data-fleet-count]').textContent = live ? `${live} live` : 'No active streams';
+      el.querySelector('.live-dot').hidden = !live;
+      el.setAttribute('aria-label', live ? `${live} vehicles streaming now. Open the Fleet viewer` : 'No active streams. Open the Fleet viewer');
+      if (page === 'viewer') { el.removeAttribute('href'); el.removeAttribute('data-tip'); el.classList.remove('hover:border-aqua/60'); }
+    });
+
     document.querySelectorAll('[data-user-menu]').forEach(initUserMenu);
 
     document.querySelectorAll('[data-sign-out]').forEach((button) => {

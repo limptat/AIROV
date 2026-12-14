@@ -59,7 +59,8 @@
   const canvas = $('[data-globe]');
   const ctx = canvas.getContext('2d');
   // Photo globe underneath (WebGL, NASA imagery); null if WebGL2 isn't available
-  const photoGlobe = AIROV.createGlobeGL?.($('[data-globe-gl]'));
+  const glCanvas = $('[data-globe-gl]');
+  const photoGlobe = AIROV.createGlobeGL?.(glCanvas);
   const tooltip = $('[data-tooltip]');
   const backdrop = canvas.parentElement; // stars / dot grid behind the globe (.globe-backdrop)
   const land = topojson.feature(window.AIROV_LAND, window.AIROV_LAND.objects.land);
@@ -91,6 +92,11 @@
       cable: 'rgba(0,204,255,0.55)', ais: 'rgba(234,242,245,0.72)', platform: '#8FA3BF', port: '#EAF2F5', choke: '#F5B544',
       storm: '#F5B544', stormFill: 'rgba(245,181,68,0.09)', quake: '#FF7A85', quakeFill: 'rgba(255,122,133,0.22)',
       mosaic: '69,214,197', label: '#EAF2F5', halo: 'rgba(2,10,28,0.85)',
+      wind: ['rgba(234,242,245,0.55)', 'rgba(0,204,255,0.85)', 'rgba(245,181,68,0.95)'],
+      wave: ['rgba(69,214,197,0.16)', 'rgba(245,181,68,0.24)', 'rgba(255,122,133,0.3)'],
+      rain: ['rgba(0,204,255,0.13)', 'rgba(0,204,255,0.22)', 'rgba(234,242,245,0.42)'],
+      warning: '#F5B544', flare: '245,181,68', heli: '#00CCFF', jet: 'rgba(234,242,245,0.8)',
+      sat: '#00CCFF', satFar: 'rgba(0,204,255,0.35)', orbit: 'rgba(0,204,255,0.22)',
     },
     light: {
       glow: ['rgba(2,107,227,0.16)', 'rgba(2,107,227,0)'],
@@ -104,6 +110,11 @@
       cable: 'rgba(2,107,227,0.7)', ais: 'rgba(0,51,143,0.6)', platform: '#5A6E8A', port: '#00338F', choke: '#B36F00',
       storm: '#B36F00', stormFill: 'rgba(217,138,0,0.16)', quake: '#C8323F', quakeFill: 'rgba(200,50,63,0.18)',
       mosaic: '0,160,142', label: '#0B1E3F', halo: 'rgba(255,255,255,0.9)',
+      wind: ['rgba(0,51,143,0.4)', 'rgba(2,107,227,0.85)', 'rgba(179,111,0,0.95)'],
+      wave: ['rgba(0,160,142,0.2)', 'rgba(217,138,0,0.26)', 'rgba(200,50,63,0.28)'],
+      rain: ['rgba(2,107,227,0.14)', 'rgba(2,107,227,0.24)', 'rgba(0,51,143,0.38)'],
+      warning: '#B36F00', flare: '217,108,0', heli: '#026BE3', jet: 'rgba(0,51,143,0.75)',
+      sat: '#026BE3', satFar: 'rgba(2,107,227,0.35)', orbit: 'rgba(2,107,227,0.3)',
     },
   };
 
@@ -115,24 +126,46 @@
     { title: 'Survey', layers: [
       { id: 'mosaics', label: 'Seabed mosaics', hint: 'Side-scan sonar, from XTF files', count: MOSAICS.length },
     ] },
+    { title: 'Sea & weather', layers: [
+      { id: 'wind', label: 'Wind', hint: 'Surface wind, GFS model · every 3 h' },
+      { id: 'waves', label: 'Sea state', hint: 'Wave height, WAVEWATCH III · every 3 h' },
+      { id: 'rain', label: 'Rain radar', hint: 'Showers and storms · every 10 min' },
+      { id: 'storms', label: 'Tropical cyclones', hint: 'Track and 72 h forecast', count: MAP.storms.length },
+    ] },
     { title: 'Maritime', layers: [
       { id: 'ais', label: 'AIS vessels', hint: 'Ship positions, moving along their routes', count: MAP.vessels.length },
       { id: 'platforms', label: 'Offshore platforms', hint: 'Fixed and floating installations', count: MAP.platforms.length },
       { id: 'ports', label: 'Ports & chokepoints', hint: 'Supply bases and narrow straits', count: MAP.ports.length },
       { id: 'cables', label: 'Submarine cables', hint: 'Fibre routes on the seabed', count: MAP.cables.length },
+      { id: 'warnings', label: 'Navigational warnings', hint: 'NAVAREA and NAVTEX notices in force', count: MAP.warnings.length },
     ] },
-    { title: 'Weather & hazards', layers: [
-      { id: 'storms', label: 'Tropical cyclones', hint: 'Track and 72 h forecast', count: MAP.storms.length },
+    { title: 'Air & space', layers: [
+      { id: 'flights', label: 'Air traffic', hint: 'Offshore helicopters and airliners (ADS-B)', count: MAP.flights.length },
+      { id: 'sats', label: 'Comms satellites', hint: 'LEO broadband and GEO VSAT', count: MAP.satellites.length + MAP.geo.length },
+    ] },
+    { title: 'Hazards', layers: [
       { id: 'quakes', label: 'Earthquakes', hint: 'M4.5 and above, past 7 days', count: MAP.quakes.length },
+      { id: 'flares', label: 'Gas flares & fires', hint: 'VIIRS hotspots, past 24 h', count: MAP.flares.length },
     ] },
     { title: 'Display', layers: [
+      { id: 'imagery', label: 'Satellite imagery', hint: 'Photo of the Earth; off shows a plain map' },
       { id: 'daynight', label: 'Day and night', hint: 'Where the sun is up right now' },
       { id: 'grid', label: 'Grid', hint: 'Every 10° of latitude and longitude' },
       { id: 'labels', label: 'Vehicle names', hint: 'Beside each badge' },
     ] },
   ];
+  // Layers that explain themselves with a key under their row while they're on
+  const LEGENDS = {
+    wind: { title: 'Wind speed', ramp: true, stops: ['Calm', '15 kn', '30 kn +'] },
+    waves: { title: 'Wave height', swatches: [['1.5–2.5 m', 0], ['2.5–4 m: over ROV launch limit', 1], ['4 m and more', 2]] },
+    rain: { title: 'Rain rate', swatches: [['Light', 0], ['Moderate', 1], ['Heavy', 2]] },
+  };
   const LAYER_KEY = 'airov.layers';
-  const layerOn = { mosaics: true, ais: false, platforms: true, ports: false, cables: false, storms: true, quakes: false, daynight: false, grid: false, labels: false };
+  const LAYER_DEFAULTS = {
+    mosaics: true, wind: false, waves: false, rain: false, storms: true, ais: false, platforms: true, ports: false, cables: false, warnings: false,
+    flights: false, sats: false, quakes: false, flares: false, imagery: true, daynight: false, grid: false, labels: false,
+  };
+  const layerOn = { ...LAYER_DEFAULTS };
   let mosaicOpacity = 0.7;
   try {
     const saved = JSON.parse(localStorage.getItem(LAYER_KEY) || 'null');
@@ -181,6 +214,151 @@
     return [(12 - hours) * 15, decl];
   }
 
+  /* ── Sea state and Rain radar: filled bands ───────────────────────────────
+     Worked out once from the gridded fields in map-data.js (d3.contours), the first time each layer is turned on.
+     Each band is a MultiPolygon in [lon, lat], wound so d3 fills the small side of every ring. */
+  const D2R = Math.PI / 180;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  function contourBands(grid, cols, rows, step, thresholds) {
+    const toLonLat = ([x, y]) => [clamp(-180 + (x - 0.5) * step, -180, 180), clamp(90 - (y - 0.5) * step, -90, 90)];
+    return d3.contours().size([cols, rows]).thresholds(thresholds)(grid).map((band) => ({
+      type: 'MultiPolygon',
+      coordinates: band.coordinates.map((poly) => {
+        const rings = poly.map((ring) => ring.map(toLonLat));
+        return d3.geoArea({ type: 'Polygon', coordinates: rings }) > 2 * Math.PI ? rings.map((r) => r.reverse()) : rings;
+      }),
+    }));
+  }
+  let waveBands = null, rainBands = null;
+  // Wave height on a 1° grid; bands from 1.5 m, from 2.5 m (over the ROV launch limit) and from 4 m
+  const getWaveBands = () => waveBands ??= (() => {
+    const cols = 361, rows = 181, g = new Float64Array(cols * rows);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) g[j * cols + i] = MAP.waves(-180 + i, 90 - j);
+    return contourBands(g, cols, rows, 1, [1.5, 2.5, 4]);
+  })();
+  // Rain rate (mm/h) on a 0.5° grid, summed from the shower cells; bands for light, moderate and heavy rain
+  const getRainBands = () => rainBands ??= (() => {
+    const step = 0.5, cols = 721, rows = 361, g = new Float64Array(cols * rows);
+    MAP.rain.forEach(({ lon, lat, r, mm }) => {
+      const k = Math.max(0.2, Math.cos(lat * D2R)), reach = r * 2.6;
+      for (let la = lat - reach; la <= lat + reach; la += step) {
+        const j = Math.round((90 - la) / step);
+        if (j < 0 || j >= rows) continue;
+        for (let lo = lon - reach / k; lo <= lon + reach / k; lo += step) {
+          const i = Math.round(((((lo + 180) % 360) + 360) % 360) / step);
+          g[j * cols + i] += mm * Math.exp(-(((lo - lon) * k) ** 2 + (la - lat) ** 2) / (r * r));
+        }
+      }
+    });
+    return contourBands(g, cols, rows, step, [0.6, 2.5, 7]);
+  })();
+
+  // Where a [lon, lat] lands on screen at `alt` globe radii (1 = the surface): [x, y, z, distance from the centre in
+  // globe radii]. z > 0 faces the viewer; a point behind the globe still shows if it is out past its edge.
+  function place(rot, lon, lat, alt = 1) {
+    const [l, f] = rot([lon, lat]);
+    const cf = Math.cos(f * D2R), X = cf * Math.sin(l * D2R), Y = Math.sin(f * D2R), Z = cf * Math.cos(l * D2R);
+    const [tx, ty] = projection.translate(), k = projection.scale() * alt;
+    return [tx + k * X, ty - k * Y, Z, Math.hypot(X, Y) * alt];
+  }
+
+  /* ── Wind: particles drift with the wind and leave short streaks, coloured by speed ──
+     Each streak is the path the wind would take from the particle, so it reads as flow even when still
+     (reduced motion keeps them still). Particles start anywhere on the visible globe, fade in, then fade out. */
+  const KN = 1.944; // m/s → knots
+  const particles = Array.from({ length: 1100 }, () => ({ lon: 0, lat: 0, age: 0, life: 0 }));
+  let windTick = 0;
+  function spawnParticle(p, first) {
+    for (let k = 0; k < 10; k++) {
+      const ll = projection.invert([Math.random() * canvas.width, Math.random() * canvas.height]);
+      if (ll && Number.isFinite(ll[0]) && d3.geoDistance(ll, [-rotation[0], -rotation[1]]) < Math.PI / 2 - 0.1) {
+        [p.lon, p.lat] = ll;
+        break;
+      }
+    }
+    p.life = 60 + Math.random() * 90;
+    p.age = first || reduced ? Math.random() * p.life : 0;
+  }
+  function drawWind(pal, now) {
+    const dt = Math.min(64, now - (windTick || now)); windTick = now;
+    const rot = d3.geoRotation(rotation);
+    const h = 0.09 / zoom; // degrees a streak runs per (m/s) per step
+    const bins = [[], [], []];
+    particles.forEach((p) => {
+      if (!p.life || p.age >= p.life) spawnParticle(p, !p.life);
+      const pts = [];
+      let lon = p.lon, lat = p.lat, speed = 0;
+      for (let i = 0; i < 7; i++) {
+        const [x, y, z] = place(rot, lon, lat);
+        if (z < 0.05) break;
+        pts.push(x, y);
+        const w = MAP.wind(lon, lat);
+        if (!i) speed = Math.hypot(w.u, w.v);
+        lat += w.v * h; lon += (w.u * h) / Math.max(0.2, Math.cos(lat * D2R));
+      }
+      if (pts.length < 6) { p.age = p.life; return; }
+      if (!reduced) {
+        const w = MAP.wind(p.lon, p.lat), k = h * 0.3 * (dt / 33);
+        p.lat += w.v * k; p.lon += (w.u * k) / Math.max(0.2, Math.cos(p.lat * D2R)); p.age += dt / 33;
+      }
+      const fade = reduced ? 0.8 : Math.min(1, p.age / 10, (p.life - p.age) / 14);
+      bins[speed * KN < 15 ? 0 : speed * KN < 30 ? 1 : 2].push([pts, fade]);
+    });
+    ctx.save();
+    ctx.lineWidth = 1.15 * dpr; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    bins.forEach((list, b) => {
+      ctx.strokeStyle = pal.wind[b];
+      list.forEach(([pts, fade]) => {
+        ctx.globalAlpha = Math.max(0, fade);
+        ctx.beginPath(); ctx.moveTo(pts[0], pts[1]);
+        for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+        ctx.stroke();
+      });
+    });
+    ctx.restore();
+  }
+
+  /* ── Comms satellites: a LEO shell close to the surface and the GEO belt over the equator ──
+     The GEO belt really sits about 6.6 Earth radii out; it is drawn at 1.5 so it stays on screen.
+     Orbits run SAT_SPEED times faster than real time, so they visibly move. */
+  const SAT_SPEED = 12, LEO_ALT = 1.09, GEO_ALT = 1.5;
+  function drawSatellites(pal) {
+    const rot = d3.geoRotation(rotation);
+    const time = (reduced ? 0 : Date.now() / 1000) * SAT_SPEED;
+    const shows = (z, rr) => z > 0 || rr > 1;
+    ctx.save();
+    ctx.lineWidth = 1 * dpr; ctx.strokeStyle = pal.orbit; ctx.setLineDash([2 * dpr, 4 * dpr]);
+    ctx.beginPath();
+    let pen = false;
+    for (let lon = -180; lon <= 180; lon += 2) {
+      const [x, y, z, rr] = place(rot, lon, 0, GEO_ALT);
+      if (shows(z, rr)) { if (pen) ctx.lineTo(x, y); else ctx.moveTo(x, y); pen = true; } else pen = false;
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+    MAP.geo.forEach((g) => {
+      const [x, y, z, rr] = place(rot, g.lon, 0, GEO_ALT);
+      if (!shows(z, rr)) return;
+      const s = 2.6 * dpr;
+      ctx.fillStyle = z > 0 ? pal.sat : pal.satFar;
+      ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s, y); ctx.closePath(); ctx.fill();
+    });
+    MAP.satellites.forEach((sat) => {
+      const u = sat.phase + sat.rate * time;
+      const cu = Math.cos(u), su = Math.sin(u), ci = Math.cos(sat.inc), si = Math.sin(sat.inc);
+      const cn = Math.cos(sat.node), sn = Math.sin(sat.node);
+      const X = cn * cu - sn * su * ci, Y = sn * cu + cn * su * ci, Z = su * si;
+      const [x, y, z, rr] = place(rot, Math.atan2(Y, X) / D2R, Math.asin(Z) / D2R, LEO_ALT);
+      if (!shows(z, rr)) return;
+      ctx.fillStyle = z > 0 ? pal.sat : pal.satFar;
+      ctx.beginPath(); ctx.arc(x, y, 1.25 * dpr, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  // Air traffic position: helicopters shuttle out and back; airliners fly one way round
+  const flightAt = (f, t) => f.at(f.kind === 'heli' ? 1 - Math.abs((((t % 2) + 2) % 2) - 1) : (((t % 1) + 1) % 1));
+
+  let hoverWarning = null;
   let focusMosaic = null; // { id, until } — a Located mosaic pulses for a few seconds
   let hoverMosaic = null;
 
@@ -201,6 +379,14 @@
       }
     }
 
+    if (layerOn.waves) {
+      getWaveBands().forEach((band, i) => { ctx.beginPath(); path(band); ctx.fillStyle = pal.wave[i]; ctx.fill(); });
+    }
+
+    if (layerOn.rain) {
+      getRainBands().forEach((band, i) => { ctx.beginPath(); path(band); ctx.fillStyle = pal.rain[i]; ctx.fill(); });
+    }
+
     if (layerOn.grid) {
       ctx.beginPath(); path(graticule); ctx.strokeStyle = pal.grid; ctx.lineWidth = 0.8 * dpr; ctx.stroke();
     }
@@ -209,6 +395,8 @@
       ctx.lineWidth = 1.3 * dpr; ctx.strokeStyle = pal.cable; ctx.setLineDash([]);
       MAP.cables.forEach((c) => { ctx.beginPath(); path({ type: 'LineString', coordinates: c.route }); ctx.stroke(); });
     }
+
+    if (layerOn.wind) drawWind(pal, now);
 
     if (layerOn.storms) {
       MAP.storms.forEach((s) => {
@@ -276,6 +464,16 @@
       });
     }
 
+    if (layerOn.flares) {
+      MAP.flares.forEach((f) => {
+        if (!seen(f.lon, f.lat)) return;
+        const [x, y] = projection([f.lon, f.lat]);
+        const r = (1.1 + Math.sqrt(f.frp) / 10) * dpr;
+        ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, Math.PI * 2); ctx.fillStyle = `rgba(${pal.flare},0.16)`; ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = `rgba(${pal.flare},0.95)`; ctx.fill();
+      });
+    }
+
     if (layerOn.ais) {
       ctx.fillStyle = pal.ais;
       MAP.vessels.forEach((v) => {
@@ -312,6 +510,43 @@
         }
       });
     }
+
+    if (layerOn.warnings) {
+      MAP.warnings.forEach((w) => {
+        if (!seen(w.lon, w.lat)) return;
+        const [x, y] = projection([w.lon, w.lat]);
+        const s = (hoverWarning === w.id ? 7 : 5.6) * dpr;
+        ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s * 0.98, y + s * 0.74); ctx.lineTo(x - s * 0.98, y + s * 0.74); ctx.closePath();
+        ctx.fillStyle = pal.warning; ctx.fill(); ctx.strokeStyle = pal.markerEdge; ctx.lineWidth = 1.2 * dpr; ctx.lineJoin = 'round'; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, y - s * 0.32); ctx.lineTo(x, y + s * 0.18); ctx.lineWidth = 1.4 * dpr; ctx.lineCap = 'round'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y + s * 0.45, 0.8 * dpr, 0, Math.PI * 2); ctx.fillStyle = pal.markerEdge; ctx.fill();
+      });
+    }
+
+    if (layerOn.flights) {
+      const spin = reduced ? 0 : now / 60;
+      MAP.flights.forEach((f) => {
+        const a = flightAt(f, f.t);
+        if (!seen(a[0], a[1])) return;
+        const b = flightAt(f, f.t + Math.sign(f.speed) * (f.kind === 'heli' ? 0.01 : 0.002));
+        const [x, y] = projection(a), [x2, y2] = projection(b);
+        if (f.kind === 'heli') {
+          // Helicopter: a dot with a turning rotor
+          ctx.fillStyle = pal.heli; ctx.beginPath(); ctx.arc(x, y, 2.1 * dpr, 0, Math.PI * 2); ctx.fill();
+          ctx.save(); ctx.translate(x, y); ctx.rotate(spin); ctx.strokeStyle = pal.heli; ctx.lineWidth = 1 * dpr;
+          ctx.beginPath(); ctx.moveTo(-4.5 * dpr, 0); ctx.lineTo(4.5 * dpr, 0); ctx.moveTo(0, -4.5 * dpr); ctx.lineTo(0, 4.5 * dpr); ctx.stroke();
+          ctx.restore();
+        } else {
+          // Airliner: a small arrowhead pointing where it's going
+          ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(y2 - y, x2 - x));
+          ctx.fillStyle = pal.jet; ctx.beginPath();
+          ctx.moveTo(3.6 * dpr, 0); ctx.lineTo(-2.6 * dpr, 2.3 * dpr); ctx.lineTo(-1.4 * dpr, 0); ctx.lineTo(-2.6 * dpr, -2.3 * dpr); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
+      });
+    }
+
+    if (layerOn.sats) drawSatellites(pal);
     ctx.restore();
   }
 
@@ -372,8 +607,9 @@
     if (backdrop.style.getPropertyValue('--sky-x') !== skyX) backdrop.style.setProperty('--sky-x', skyX);
     if (backdrop.style.getPropertyValue('--sky-y') !== skyY) backdrop.style.setProperty('--sky-y', skyY);
 
-    // Photo globe when its images are ready; until then (or without WebGL) the vector globe
-    if (!photoGlobe?.render({ mode: AIROV.colorMode.get(), cx, cy, r, rotation })) {
+    // Photo globe when its images are ready and Satellite imagery is on; otherwise (or without WebGL) the vector globe
+    if (!layerOn.imagery && photoGlobe) glCanvas.style.opacity = '0';
+    if (!(layerOn.imagery && photoGlobe?.render({ mode: AIROV.colorMode.get(), cx, cy, r, rotation }))) {
       // Atmosphere
       const glow = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 1.3);
       glow.addColorStop(0, pal.glow[0]);
@@ -457,6 +693,7 @@
     // AIS vessels drift along their lanes
     const dt = Math.min(64, now - (lastTick || now));
     if (layerOn.ais && !reduced) MAP.vessels.forEach((v) => { v.t += v.speed * dt; });
+    if (layerOn.flights && !reduced) MAP.flights.forEach((f) => { f.t += f.speed * dt; });
     lastTick = now;
     if (flight) {
       const t = Math.min(1, (now - flight.start) / flight.duration);
@@ -496,11 +733,17 @@
   }
 
   function positionTooltip() {
-    const s = STREAMS.find((x) => x.id === hoverId) || MOSAICS.find((m) => m.id === hoverMosaic);
+    const s = STREAMS.find((x) => x.id === hoverId) || MOSAICS.find((m) => m.id === hoverMosaic)
+      || (layerOn.warnings && MAP.warnings.find((w) => w.id === hoverWarning));
     if (!s || !isVisible(s)) { tooltip.hidden = true; return; }
     const [x, y] = projection([s.lon, s.lat]);
     tooltip.hidden = false;
-    tooltip.textContent = s.lines ? `${s.name} · seabed mosaic` : s.name;
+    // A navigational warning shows its notice number and text, wrapped; everything else is one line
+    const wide = Boolean(s.text);
+    tooltip.classList.toggle('whitespace-nowrap', !wide);
+    tooltip.classList.toggle('w-64', wide);
+    if (wide) tooltip.innerHTML = `<span class="block font-mono text-[11px] text-warn">${s.id}</span><span class="mt-0.5 block leading-snug font-normal">${s.text}</span>`;
+    else tooltip.textContent = s.lines ? `${s.name} · seabed mosaic` : s.name;
     tooltip.style.left = `${x / dpr}px`;
     tooltip.style.top = `${y / dpr - 22}px`;
   }
@@ -529,6 +772,18 @@
     }) || null;
   }
 
+  // A navigational warning under the pointer (they only explain themselves, on hover)
+  function warningAt(clientX, clientY) {
+    if (!layerOn.warnings) return null;
+    const rect = canvas.getBoundingClientRect();
+    const px = (clientX - rect.left) * dpr, py = (clientY - rect.top) * dpr;
+    return MAP.warnings.find((w) => {
+      if (d3.geoDistance([w.lon, w.lat], [-rotation[0], -rotation[1]]) > Math.PI / 2 - 0.01) return false;
+      const [x, y] = projection([w.lon, w.lat]);
+      return Math.hypot(x - px, y - py) < 10 * dpr;
+    }) || null;
+  }
+
   canvas.addEventListener('click', (e) => {
     const s = streamAt(e.clientX, e.clientY);
     if (s) { select(s.id, { fly: false }); return; }
@@ -540,9 +795,10 @@
     const id = s?.id ?? null;
     if (id !== hoverId) { hoverId = id; highlightList(); }
     hoverMosaic = s ? null : (mosaicAt(e.clientX, e.clientY)?.id ?? null);
-    canvas.style.cursor = s || hoverMosaic ? 'pointer' : '';
+    hoverWarning = s || hoverMosaic ? null : (warningAt(e.clientX, e.clientY)?.id ?? null);
+    canvas.style.cursor = s || hoverMosaic ? 'pointer' : hoverWarning ? 'help' : '';
   });
-  canvas.addEventListener('pointerleave', () => { hoverId = null; hoverMosaic = null; highlightList(); });
+  canvas.addEventListener('pointerleave', () => { hoverId = null; hoverMosaic = null; hoverWarning = null; highlightList(); });
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     setZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
@@ -570,6 +826,7 @@
   const empty = $('[data-empty]');
   const results = $('[data-results]');
 
+  const WARN_ICON = '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>';
   function renderList() {
     const shown = STREAMS.filter((s) => matches(s));
     list.innerHTML = shown.map((s) => `
@@ -579,6 +836,7 @@
             <span class="flex items-center gap-2">
               <span class="live-dot text-aqua" aria-hidden="true"></span>
               <span class="truncate text-sm font-semibold">${s.name}</span>
+              ${s.site.status === 'ok' ? '' : `<span class="flex shrink-0 items-center gap-1 text-xs font-medium ${SITE_STATUS[s.site.status].text}" title="${LIMITS_NOTE}">${WARN_ICON}${SITE_STATUS[s.site.status].label}</span>`}
             </span>
             <span class="mt-0.5 flex gap-2 pl-4 text-[13px] text-ice/55"><span class="truncate">${s.region}</span><span class="shrink-0 font-mono text-ice/45">${AIROV.fmtNumber(s.depth)} m</span></span>
             <span class="mt-0.5 block truncate pl-4 font-mono text-[11px] text-ice/35">${s.id.slice(0, 12)}</span>
@@ -667,6 +925,31 @@
   const globeSection = $('[data-globe-section]');
   const cardFor = (id) => $$('[data-card]', compareRow).find((c) => c.dataset.card === id);
 
+  /* ── On site: wind, waves and current at a vehicle, against launch and recovery limits ──
+     Typical limits for a work-class ROV launched over the side (prototype; in production they come from each vessel's
+     operating manual). Near limit: 80% of any limit or more. */
+  const LIMITS = { waves: 2.5, wind: 30, current: 2 };
+  const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+  const compass = (deg) => COMPASS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
+  function siteConditions(s) {
+    const w = MAP.wind(s.lon, s.lat);
+    const wind = Math.hypot(w.u, w.v) * KN;
+    const from = (Math.atan2(-w.u, -w.v) / D2R + 360) % 360; // wind is named for where it blows from
+    const waves = MAP.waves(s.lon, s.lat);
+    const cur = MAP.current(s.lon, s.lat);
+    const ratios = { waves: waves / LIMITS.waves, wind: wind / LIMITS.wind, current: cur.speed / LIMITS.current };
+    const worst = Object.keys(ratios).reduce((a, b) => (ratios[b] > ratios[a] ? b : a));
+    const status = ratios[worst] > 1 ? 'over' : ratios[worst] >= 0.8 ? 'near' : 'ok';
+    return { wind, from, waves, current: cur.speed, toward: cur.toward, worst, status };
+  }
+  const SITE_STATUS = {
+    ok: { label: 'Within limits', pill: 'pill-live', text: '' },
+    near: { label: 'Near limit', pill: 'pill-warn', text: 'text-warn' },
+    over: { label: 'Over limit', pill: 'pill-alert', text: 'text-alert' },
+  };
+  const LIMITS_NOTE = `Launch and recovery limits: waves ${LIMITS.waves} m, wind ${LIMITS.wind} kn, current ${LIMITS.current} kn`;
+  STREAMS.forEach((s) => { s.site = siteConditions(s); });
+
   function makeCard(s) {
     const c = cardTemplate.content.firstElementChild.cloneNode(true);
     c.dataset.card = s.id;
@@ -679,6 +962,17 @@
     $('[data-c="name"]', c).title = s.name;
     $('[data-c="region"]', c).title = `${s.field}, ${s.region}`;
     $('[data-c-close]', c).setAttribute('aria-label', `Close ${s.name}`);
+    const site = s.site, st = SITE_STATUS[site.status];
+    set('wind', `${Math.round(site.wind)} kn ${compass(site.from)}`);
+    set('waves', `${site.waves.toFixed(1)} m`);
+    set('current', `${site.current.toFixed(1)} kn`);
+    const pill = $('[data-c="site-status"]', c);
+    pill.textContent = st.label; pill.classList.add(st.pill); pill.title = LIMITS_NOTE;
+    // The value that sets the status takes its colour (the others stay neutral)
+    if (st.text) $(`[data-c="${site.worst}"]`, c).classList.add(st.text);
+    $('[data-c="wind"]', c).title = `From the ${compass(site.from)} at ${Math.round(site.wind)} knots`;
+    $('[data-c="waves"]', c).title = 'Significant wave height';
+    $('[data-c="current"]', c).title = `Setting ${compass(site.toward)}`;
     return c;
   }
 
@@ -844,6 +1138,18 @@
     </div>`;
   }
 
+  // A key under a layer's row while it's on (colours from the globe palette for the current mode)
+  function legend(id) {
+    const g = LEGENDS[id], pal = GLOBE[AIROV.colorMode.get()];
+    const colors = { wind: pal.wind, waves: pal.wave, rain: pal.rain }[id];
+    const solid = (c) => c.replace(/[\d.]+\)$/, (a) => `${Math.min(1, Number(a.slice(0, -1)) * (id === 'wind' ? 1 : 2.6))})`);
+    const body = g.ramp
+      ? `<span class="block h-1.5 rounded-full" style="background:linear-gradient(90deg, ${colors.map(solid).join(', ')})"></span>
+         <span class="mt-1 flex justify-between font-mono text-[11px] text-ice/55">${g.stops.map((t) => `<span>${t}</span>`).join('')}</span>`
+      : `<span class="flex flex-col gap-1">${g.swatches.map(([t, i]) => `<span class="flex items-center gap-2 text-[11px] text-ice/60"><span class="size-2.5 shrink-0 rounded-sm" style="background:${solid(colors[i])}"></span>${t}</span>`).join('')}</span>`;
+    return `<div data-legend="${id}" class="mb-2 ml-[1.375rem] border-l border-ice/10 py-1 pr-2 pl-3 light:border-ice/15" ${layerOn[id] ? '' : 'hidden'} aria-label="${g.title} key">${body}</div>`;
+  }
+
   function renderLayers() {
     layersBody.innerHTML = LAYER_GROUPS.map((g, gi) => `
       <section class="pt-3" aria-labelledby="layer-group-${gi}">
@@ -860,6 +1166,7 @@
               ${l.count != null ? `<span class="shrink-0 font-mono text-xs text-ice/55">${AIROV.fmtNumber(l.count)}</span>` : ''}
             </div>
             ${l.id === 'mosaics' ? mosaicList() : ''}
+            ${LEGENDS[l.id] ? legend(l.id) : ''}
           </li>`).join('')}
         </ul>
       </section>`).join('');
@@ -877,8 +1184,17 @@
     layerOn[id] = on;
     $(`[data-layer="${id}"]`, layersBody)?.setAttribute('aria-checked', String(on));
     if (id === 'mosaics') $('[data-mosaic-list]', layersBody).hidden = !on;
+    const key = $(`[data-legend="${id}"]`, layersBody);
+    if (key) key.hidden = !on;
     saveLayers(); syncLayerCount(); draw();
   }
+  $('[data-layers-reset]').addEventListener('click', () => {
+    Object.assign(layerOn, LAYER_DEFAULTS); mosaicOpacity = 0.7;
+    saveLayers(); renderLayers(); draw();
+    AIROV.toast('Map layers are back to the defaults.');
+  });
+  // Keys use the globe's colours, which change with the colour mode
+  AIROV.colorMode.subscribe(() => $$('[data-legend]', layersBody).forEach((el) => { el.outerHTML = legend(el.dataset.legend); }));
 
   // Opened from the keyboard (Enter / Space: click detail 0), focus moves to the first switch
   function openLayers(open, { focus = false } = {}) {

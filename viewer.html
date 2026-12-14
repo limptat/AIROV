@@ -28,6 +28,11 @@
       <a href="sync.html" data-nav="sync" class="nav-link">Sync</a>
       <a href="faces.html" data-nav="faces" class="nav-link">Faces</a>
     </nav>
+    <!-- Fleet status: how many vehicles are streaming right now, on every page (from lg). Opens the Fleet viewer.
+         None live: "No active streams". Angular: part of <app-header>, from StreamsService.active$(). -->
+    <a href="viewer.html" data-fleet-status class="pill pill-live hidden shrink-0 transition-colors hover:border-aqua/60 lg:inline-flex" data-tip="Open the Fleet viewer">
+      <span class="live-dot"></span><span data-fleet-count>Live</span>
+    </a>
     <div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
       <div class="mode-switch mode-switch-compact" role="group" aria-label="Colour mode">
         <button type="button" data-set-mode="light" aria-pressed="false" aria-label="Light mode" data-tip="Light mode">
@@ -105,9 +110,13 @@
       </div>
 
       <!-- ▼ app-map-layers
-           Context drawn on the globe under the vehicles: survey mosaics, maritime traffic and infrastructure, weather and
-           hazards, and display aids. The Layers button (bottom left) opens the panel upwards; each row is a switch with
-           what it shows and how many are in the data. Choices are remembered on this device (localStorage, airov.layers).
+           Context drawn on the globe under the vehicles, in six groups: Survey (seabed mosaics), Sea & weather (wind,
+           sea state, rain radar, tropical cyclones), Maritime (AIS, platforms, ports, cables, navigational warnings),
+           Air & space (air traffic, comms satellites), Hazards (earthquakes, gas flares and fires) and Display (satellite
+           imagery, day and night, grid, vehicle names). The Layers button (bottom left) opens the panel upwards; each row
+           is a switch with what it shows, where it comes from and how many are in the data. Wind, Sea state and Rain radar
+           show a key under their row while on. Reset goes back to the default layers. Choices are remembered on this
+           device (localStorage, airov.layers).
            Seabed mosaics list each mosaic with Locate (turns the globe to it) and View (opens the mosaic), and one Opacity
            slider for every footprint.
            Angular: <app-map-layers [(layers)] [mosaics] (locate) (view)>; layer rows are a CDK-free list of switches. -->
@@ -124,6 +133,11 @@
             </button>
           </div>
           <div data-layers-body class="scroll-thin min-h-0 flex-1 overflow-y-auto px-2 pt-1 pb-3"></div>
+          <!-- Footer: where the layers' data comes from, and Reset (back to the default layers) -->
+          <div class="flex shrink-0 items-start gap-3 border-t border-ice/[0.07] py-2.5 pr-2 pl-4 light:border-ice/10">
+            <p class="min-w-0 flex-1 text-[11px] leading-snug text-ice/50">Sample data. Live sources: NOAA GFS, WAVEWATCH III, RainViewer, AIS, ADS-B, CelesTrak, USGS, NASA VIIRS, NAVAREA.</p>
+            <button type="button" class="btn btn-ghost btn-sm shrink-0 px-2.5" data-layers-reset>Reset</button>
+          </div>
         </div>
         <button type="button" class="btn btn-secondary btn-sm bg-abyss/70 light:bg-trench/90" data-layers-toggle aria-expanded="false" aria-controls="layers-panel">
           <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m2 12 9.17 4.18a2 2 0 0 0 1.66 0L22 12"/><path d="m2 17 9.17 4.18a2 2 0 0 0 1.66 0L22 17"/></svg>
@@ -175,6 +189,20 @@
             <div class="flex min-w-0 items-baseline justify-between gap-3 @min-[21rem]:block"><dt class="eyebrow-stat shrink-0">Pilot</dt><dd class="min-w-0 truncate text-electric light:text-signature @min-[21rem]:mt-0.5" data-c="pilot"></dd></div>
             <div class="flex items-baseline justify-between gap-3 @min-[21rem]:block"><dt class="eyebrow-stat">Live for</dt><dd class="font-mono whitespace-nowrap text-electric light:text-signature @min-[21rem]:mt-0.5" data-c="uptime"></dd></div>
           </dl>
+          <!-- On site: wind, waves and current where the vehicle works, against typical launch and recovery limits
+               (Within limits / Near limit / Over limit). The value that sets the status is coloured to match.
+               Angular: <app-site-conditions [conditions]>, from MetoceanService (the same fields as the Wind and Sea state layers). -->
+          <div class="mt-2.5 border-t border-ice/[0.07] pt-2.5 light:border-ice/10">
+            <div class="flex items-center justify-between gap-2">
+              <span class="eyebrow-stat">On site</span>
+              <span class="pill h-6 px-2.5 text-xs" data-c="site-status"></span>
+            </div>
+            <dl class="mt-1.5 space-y-1.5 text-[13px] @min-[21rem]:grid @min-[21rem]:grid-cols-3 @min-[21rem]:gap-3 @min-[21rem]:space-y-0 @min-[21rem]:text-sm">
+              <div class="flex items-baseline justify-between gap-3 @min-[21rem]:block"><dt class="eyebrow-stat">Wind</dt><dd class="font-mono whitespace-nowrap @min-[21rem]:mt-0.5" data-c="wind"></dd></div>
+              <div class="flex items-baseline justify-between gap-3 @min-[21rem]:block"><dt class="eyebrow-stat">Waves</dt><dd class="font-mono whitespace-nowrap @min-[21rem]:mt-0.5" data-c="waves"></dd></div>
+              <div class="flex items-baseline justify-between gap-3 @min-[21rem]:block"><dt class="eyebrow-stat">Current</dt><dd class="font-mono whitespace-nowrap @min-[21rem]:mt-0.5" data-c="current"></dd></div>
+            </dl>
+          </div>
           <button type="button" class="btn btn-primary btn-sm mt-2.5 w-full" data-c-watch><svg class="size-3 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg>Watch stream</button>
         </article>
       </template>

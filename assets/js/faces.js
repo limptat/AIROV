@@ -80,20 +80,29 @@
     $('[data-retake-label]').textContent = retakeLabel;
     setState('photo');
     $('[data-photo-error]').hidden = true;
-    // Prototype: a short check, then the result
-    showCheck('checking');
+    // Prototype: the first check on this visit loads the face model, then every check looks for a face, then the result
     clearTimeout(checkTimer);
-    checkTimer = setTimeout(() => { photo.face = hasFace; showCheck(hasFace ? 'ok' : 'none'); }, 900);
+    const runCheck = () => {
+      showCheck('checking');
+      checkTimer = setTimeout(() => { photo.face = hasFace; showCheck(hasFace ? 'ok' : 'none'); }, 900);
+    };
+    if (modelReady) { runCheck(); return; }
+    showCheck('loading');
+    checkTimer = setTimeout(() => { modelReady = true; runCheck(); }, 1100);
   }
+  // The face model loads once per visit (the real app downloads it to the browser on first use)
+  let modelReady = false;
 
   function showCheck(kind) {
     check.hidden = false;
     check.className = 'mt-3 flex items-center gap-2 rounded-lg px-3 py-2 text-sm ' + {
+      loading: 'bg-ice/[0.05] text-ice/70',
       checking: 'bg-ice/[0.05] text-ice/70',
       ok: 'bg-aqua/10 text-aqua',
       none: 'bg-warn/10 text-warn',
     }[kind];
     check.innerHTML = {
+      loading: '<svg class="size-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg>Loading the face model (first photo only)…',
       checking: '<svg class="size-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg>Checking the photo for a face…',
       ok: '<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Face found. Add a name to register this person.',
       none: '<svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>No face found in this photo. Try a clearer, front-facing one.',
