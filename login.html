@@ -44,16 +44,20 @@
       </div>
 
       <!-- Sonar contacts: login.js pings one at a time, every 1.5 s, in random order. The first is the lead vehicle.
+           Each dot has its vehicle beside it: the Fleet globe's ship as a line drawing (#sonar-vehicle), which draws itself in and fades out.
            --s = perspective size: smaller higher up the map (farther), larger lower down (nearer). -->
+      <svg width="0" height="0" class="absolute" aria-hidden="true" focusable="false">
+        <symbol id="sonar-vehicle" viewBox="0 0 24 24"><path pathLength="1" d="M12 10.189V14M12 2v3M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6M19.38 20A11.6 11.6 0 0 0 21 14l-8.188-3.639a2 2 0 0 0-1.624 0L3 14a11.6 11.6 0 0 0 2.81 7.76M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" /></symbol>
+      </svg>
       <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-        <div class="sonar-dot" data-sonar-contact style="--x: var(--ping-x); --y: var(--ping-y); --s: 0.9"><span class="sonar-dot-ring"></span><span class="sonar-dot-pulse"></span><span class="sonar-dot-core"></span></div>
-        <div class="sonar-dot" data-sonar-contact style="--x: 20%; --y: 27%; --mx: 92%; --my: 14%; --px: 66%; --py: 70%; --s: 0.75"><span class="sonar-dot-ring"></span><span class="sonar-dot-pulse"></span><span class="sonar-dot-core"></span></div>
-        <div class="sonar-dot" data-sonar-contact style="--x: 45%; --y: 16%; --mx: 60%; --my: 11%; --px: 70%; --py: 24%; --s: 0.6"><span class="sonar-dot-ring"></span><span class="sonar-dot-pulse"></span><span class="sonar-dot-core"></span></div>
-        <div class="sonar-dot" data-sonar-contact style="--x: 38%; --y: 47%; --mx: 66%; --my: 42%; --px: 74%; --py: 54%; --s: 1.1"><span class="sonar-dot-ring"></span><span class="sonar-dot-pulse"></span><span class="sonar-dot-core"></span></div>
-        <div class="sonar-dot" data-sonar-contact style="--x: 90%; --y: 56%; --mx: 90%; --my: 50%; --px: 90%; --py: 74%; --s: 1.25"><span class="sonar-dot-ring"></span><span class="sonar-dot-pulse"></span><span class="sonar-dot-core"></span></div>
-        <div class="sonar-dot" data-sonar-contact style="--x: 86%; --y: 12%; --mx: 50%; --my: 34%; --px: 94%; --py: 22%; --s: 0.55"><span class="sonar-dot-ring"></span><span class="sonar-dot-pulse"></span><span class="sonar-dot-core"></span></div>
-        <div class="sonar-dot" data-sonar-contact style="--x: 74%; --y: 76%; --mx: 92%; --my: 60%; --px: 82%; --py: 84%; --s: 1.4"><span class="sonar-dot-ring"></span><span class="sonar-dot-pulse"></span><span class="sonar-dot-core"></span></div>
-        <div class="sonar-dot" data-sonar-contact style="--x: 12%; --y: 52%; --mx: 36%; --my: 30%; --px: 88%; --py: 50%; --s: 1.15"><span class="sonar-dot-ring"></span><span class="sonar-dot-pulse"></span><span class="sonar-dot-core"></span></div>
+        <div class="sonar-dot" data-sonar-contact style="--x: var(--ping-x); --y: var(--ping-y); --s: 0.9"><span class="sonar-dot-ring"></span><span class="sonar-dot-pulse"></span><span class="sonar-dot-core"></span><svg class="sonar-dot-vehicle" viewBox="0 0 24 24"><use href="#sonar-vehicle" /></svg></div>
+        <div class="sonar-dot" data-sonar-contact style="--x: 20%; --y: 27%; --mx: 92%; --my: 14%; --px: 66%; --py: 70%; --s: 0.75"><span class="sonar-dot-ring"></span><span class="sonar-dot-pulse"></span><span class="sonar-dot-core"></span><svg class="sonar-dot-vehicle" viewBox="0 0 24 24"><use href="#sonar-vehicle" /></svg></div>
+        <div class="sonar-dot" data-sonar-contact style="--x: 45%; --y: 16%; --mx: 60%; --my: 11%; --px: 70%; --py: 24%; --s: 0.6"><span class="sonar-dot-ring"></span><span class="sonar-dot-pulse"></span><span class="sonar-dot-core"></span><svg class="sonar-dot-vehicle" viewBox="0 0 24 24"><use href="#sonar-vehicle" /></svg></div>
+        <div class="sonar-dot" data-sonar-contact style="--x: 38%; --y: 47%; --mx: 66%; --my: 42%; --px: 74%; --py: 54%; --s: 1.1"><span class="sonar-dot-ring"></span><span class="sonar-dot-pulse"></span><span class="sonar-dot-core"></span><svg class="sonar-dot-vehicle" viewBox="0 0 24 24"><use href="#sonar-vehicle" /></svg></div>
+        <div class="sonar-dot" data-sonar-contact style="--x: 90%; --y: 56%; --mx: 88%; --my: 50%; --px: 82%; --py: 74%; --s: 1.25"><span class="sonar-dot-ring"></span><span class="sonar-dot-pulse"></span><span class="sonar-dot-core"></span><svg class="sonar-dot-vehicle" viewBox="0 0 24 24"><use href="#sonar-vehicle" /></svg></div>
+        <div class="sonar-dot" data-sonar-contact style="--x: 86%; --y: 12%; --mx: 50%; --my: 34%; --px: 88%; --py: 22%; --s: 0.55"><span class="sonar-dot-ring"></span><span class="sonar-dot-pulse"></span><span class="sonar-dot-core"></span><svg class="sonar-dot-vehicle" viewBox="0 0 24 24"><use href="#sonar-vehicle" /></svg></div>
+        <div class="sonar-dot" data-sonar-contact style="--x: 74%; --y: 76%; --mx: 86%; --my: 60%; --px: 76%; --py: 84%; --s: 1.4"><span class="sonar-dot-ring"></span><span class="sonar-dot-pulse"></span><span class="sonar-dot-core"></span><svg class="sonar-dot-vehicle" viewBox="0 0 24 24"><use href="#sonar-vehicle" /></svg></div>
+        <div class="sonar-dot" data-sonar-contact style="--x: 12%; --y: 52%; --mx: 36%; --my: 30%; --px: 82%; --py: 50%; --s: 1.15"><span class="sonar-dot-ring"></span><span class="sonar-dot-pulse"></span><span class="sonar-dot-core"></span><svg class="sonar-dot-vehicle" viewBox="0 0 24 24"><use href="#sonar-vehicle" /></svg></div>
       </div>
 
       <!-- ▼ app-logo -->
