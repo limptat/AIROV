@@ -156,6 +156,13 @@
   .btn-icon { @apply w-10 px-0; }
   .btn-sm.btn-icon { @apply w-8; }
   .btn-primary { @apply bg-sea text-white hover:bg-[#0A78F2] active:bg-[#0560C9]; }
+  /* One blue button per view: its main action. A primary button you can't use yet stops being the loudest thing on
+     the page: it turns neutral, so the eye goes to what can be done. A busy one (aria-busy="true", e.g. Entering…)
+     keeps its colour. */
+  .btn-primary:disabled:not([aria-busy="true"]) {
+    @apply bg-ice/[0.07] text-ice/50 opacity-100 hover:bg-ice/[0.07] active:bg-ice/[0.07] light:bg-ice/[0.06] light:text-ice/55 light:hover:bg-ice/[0.06];
+  }
+  .btn-primary[aria-busy="true"] { @apply opacity-80; }
   .btn-secondary { @apply border border-ice/10 bg-ice/[0.06] text-ice hover:border-ice/20 hover:bg-ice/10 light:border-ice/15 light:bg-trench light:hover:border-ice/25 light:hover:bg-ice/[0.04]; }
   .btn-ghost { @apply text-ice/70 hover:bg-ice/[0.06] hover:text-ice light:text-ice/80; }
   .btn-danger { @apply border border-alert/35 bg-alert/10 text-alert hover:border-alert/60 hover:bg-alert/15; }
@@ -318,6 +325,47 @@
     @apply m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-ice/10 bg-trench p-0 text-ice shadow-2xl shadow-shade/50;
   }
 
+  /* Key figures: flat, filled cards (no border, no shadow), a quieter level than the panels of work around them.
+     The label sits above with an icon for what the card measures at the top right (an SVG inside the dt: a quiet 18px
+     line icon in muted grey, thin stroke, no background), the figure leads (large, semibold, in the logo colour: Electric Cyan at night,
+     Signature Blue by day), a note can sit under it. Where the figures sit under the page's main content (Pilot's player) they
+     take a step down (text-2xl), so the content keeps the lead. A figure that blocks the work fills its card in its tone
+     (data-tone="alert"); one that needs attention colours only the figure (data-tone="warn").
+     Markup: <dl class="stat-strip"><div class="stat"><dt>Label <svg class="size-[18px]" …>…</svg></dt><dd class="stat-value">3</dd><dd class="stat-note">…</dd></div>…</dl> */
+  .stat-strip { @apply grid grid-cols-2 gap-3 lg:grid-cols-4; }
+  .stat { @apply flex min-w-0 flex-col rounded-2xl bg-ice/[0.05] px-5 py-4 light:bg-sea/[0.06]; }
+  .stat > dt { @apply flex items-center justify-between gap-3 text-[13px] font-medium text-ice/60 light:text-ice/70; }
+  .stat > dt > svg { @apply shrink-0 overflow-visible text-ice/45 light:text-ice/50; stroke-width: 1.75; }
+  .stat-value { @apply mt-2 text-[2rem] leading-none font-semibold tracking-[-0.01em] truncate text-electric tabular-nums [font-stretch:112%] light:text-signature; }
+  .stat-note { @apply mt-2 text-xs text-ice/55; }
+  .stat[data-tone="alert"] { @apply bg-alert/[0.12] light:bg-alert/[0.08]; }
+  .stat[data-tone="alert"] .stat-value, .stat[data-tone="alert"] > dt > svg { @apply text-alert; }
+  .stat[data-tone="alert"] .stat-note { @apply text-ice/70; }
+  .stat[data-tone="warn"] .stat-value, .stat[data-tone="warn"] > dt > svg { @apply text-warn; }
+
+  /* Callouts: one sentence of what is going on, one of what to do. Filled, like a toast: no border, a soft fill in
+     the callout's tone, and the icon (the first child) in a round badge of its tone (below, unlayered).
+     callout-alert (what blocks the work) is warm: a coral between alert and amber, on a peach fill by day.
+     Markup: <div class="callout callout-warn"><svg>…</svg><div>…</div></div> */
+  .callout { @apply flex items-center gap-3.5 rounded-xl px-4 py-3 text-sm leading-relaxed; }
+  .callout-info { @apply bg-electric/[0.08] light:bg-sea/[0.07]; }
+  .callout-warn { @apply bg-warn/[0.1] light:bg-warn/[0.09]; }
+  .callout-alert { --callout-warm: color-mix(in oklab, var(--color-alert) 55%, var(--color-warn)); background-color: color-mix(in oklab, var(--callout-warm) 14%, transparent); }
+  .callout-alert:where([data-color-mode="light"] *):not(:where([data-color-mode="dark"] *)) { background-color: color-mix(in oklab, var(--callout-warm) 10%, white); }
+  .callout-ok { @apply bg-aqua/[0.09]; }
+
+  /* Count badge: one filled pill for every count beside a label (tabs, filter chips, panel titles, Layers).
+     <span class="count">5</span>. On the selected tab or an active filter chip it turns Sea Blue by day, cyan-tinted at night. */
+  .count {
+    @apply inline-grid h-5 min-w-5 place-items-center rounded-full bg-ice/10 px-1.5 align-[1px] font-sans text-[11px] leading-none font-semibold tabular-nums text-ice/75
+           light:bg-ice/[0.08] light:text-ice/80;
+  }
+  .tab[aria-selected="true"] .count, [data-active] > .count { @apply bg-electric/20 text-ice light:bg-sea light:text-white; }
+
+  /* Page heading: the title, then one sentence on what the page is for, a step smaller and quieter than panel titles. */
+  .page-title { @apply text-[1.75rem] leading-tight font-semibold tracking-[-0.01em] [font-stretch:112%]; }
+  .page-lede { @apply mt-2 max-w-2xl text-[15px] leading-relaxed text-pretty text-ice/60; }
+
   /* Small helpers */
   .eyebrow-stat { @apply text-xs text-ice/50 light:text-ice/65; }
   /* Behind the Fleet globe. Dark: two layers of stars that drift a little as the globe turns
@@ -393,6 +441,13 @@
   :where([data-color-mode="light"]) [class~="text-ice/65"]:not(:where([data-color-mode="dark"] *)) { color: color-mix(in oklab, var(--color-ice) 75%, transparent); }
   :where([data-color-mode="light"]) [class~="text-ice/70"]:not(:where([data-color-mode="dark"] *)) { color: color-mix(in oklab, var(--color-ice) 78%, transparent); }
 }
+
+/* Callout icon: a round badge in its own tone. Unlayered, so it wins over the icon's margin and colour utilities. */
+.callout > svg:first-child { box-sizing: content-box; flex-shrink: 0; padding: 7px; margin: 0; border-radius: 9999px; background-color: color-mix(in oklab, currentColor 16%, transparent); }
+.callout-info > svg:first-child { color: var(--color-electric); }
+.callout-warn > svg:first-child { color: var(--color-warn); }
+.callout-ok > svg:first-child { color: var(--color-aqua); }
+.callout-alert > svg:first-child { color: var(--callout-warm); }
 
 /* Login: the depth gradient behind the brand panel. */
 .brand-depth {

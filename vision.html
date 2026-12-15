@@ -90,7 +90,7 @@
         <input id="wf-name" data-wf-name class="peer h-9 w-44 min-w-0 cursor-text truncate rounded-md border border-transparent bg-transparent py-0 pr-10 pl-2.5 text-[15px] font-semibold text-ice outline-none transition-colors hover:border-ice/25 hover:bg-ice/[0.05] focus:border-electric focus:bg-abyss/60 data-[dirty]:border-ice/30 data-[dirty]:bg-abyss/60 sm:w-60 lg:w-[263px] light:hover:border-ice/30 light:hover:bg-ice/[0.03]" />
         <span role="tooltip" class="pointer-events-none absolute top-full left-0 z-50 mt-1.5 hidden rounded-md bg-ice px-2 py-1 text-xs font-medium whitespace-nowrap text-abyss shadow-lg shadow-shade/30 peer-hover:block peer-focus:hidden peer-data-[dirty]:hidden">Click to rename</span>
         <button type="button" data-name-btn hidden aria-label="Save name" data-tip="Save name"
-          class="absolute top-1/2 right-1 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-md bg-sea text-white shadow-md shadow-sea/30 transition-colors outline-offset-1 hover:bg-[#0A78F2] active:bg-[#0560C9] focus-visible:outline-2 focus-visible:outline-electric disabled:cursor-not-allowed disabled:opacity-50">
+          class="absolute top-1/2 right-1 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-md bg-sea text-white shadow-md shadow-sea/30 transition-colors outline-offset-1 hover:bg-[#0A78F2] active:bg-[#0560C9] focus-visible:outline-2 focus-visible:outline-electric disabled:cursor-not-allowed disabled:bg-ice/[0.07] disabled:text-ice/50 disabled:shadow-none light:disabled:bg-ice/[0.06]">
           <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
         </button>
       </div>
@@ -245,8 +245,8 @@
       </div>
       <div class="mt-2 flex gap-5 border-b border-ice/[0.07] px-4" role="tablist" aria-label="Run output">
         <button type="button" role="tab" class="tab" aria-selected="false" data-run-tab="stream">Stream</button>
-        <button type="button" role="tab" class="tab" aria-selected="false" data-run-tab="results">Results <span data-results-count class="rounded-full bg-ice/10 px-1.5 font-mono text-[11px]">0</span></button>
-        <button type="button" role="tab" class="tab" aria-selected="true" data-run-tab="log">Log <span data-log-count class="rounded-full bg-ice/10 px-1.5 font-mono text-[11px]">0</span></button>
+        <button type="button" role="tab" class="tab" aria-selected="false" data-run-tab="results">Results <span data-results-count class="count">0</span></button>
+        <button type="button" role="tab" class="tab" aria-selected="true" data-run-tab="log">Log <span data-log-count class="count">0</span></button>
       </div>
 
       <div role="tabpanel" hidden data-run-view="stream" class="scroll-thin min-h-0 flex-1 overflow-y-auto p-4"></div>

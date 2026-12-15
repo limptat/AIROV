@@ -329,7 +329,7 @@
         <summary class="flex cursor-pointer list-none items-center gap-2 rounded-md px-1 py-2 text-[13px] font-medium text-ice/75 hover:text-ice [&::-webkit-details-marker]:hidden">
           <svg class="size-3.5 text-ice/40 transition-transform group-open:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
           <span class="flex-1">${cat.label}</span>
-          <span class="rounded-full bg-ice/10 px-1.5 font-mono text-[11px] text-ice/70">${items.length}</span>
+          <span class="count">${items.length}</span>
         </summary>
         <ul class="flex flex-col gap-0.5 pb-2">${items.map(([id, t]) => `
           <li><button type="button" draggable="true" data-add="${id}"
@@ -346,17 +346,17 @@
   function renderSideLists() {
     const statusCls = { Deployed: 'text-aqua', Training: 'text-warn', Paused: 'text-ice/45' };
     $('[data-model-list]').innerHTML = MODELS.map((m) => `
-      <li class="rounded-xl border border-ice/[0.07] bg-abyss/40 p-3">
+      <li class="rounded-xl bg-ice/[0.04] p-3 light:bg-sea/[0.05]">
         <div class="flex items-center justify-between gap-2"><span class="truncate text-[13px] font-semibold">${m.name}</span><span class="text-[11px] ${statusCls[m.status]}">${m.status}</span></div>
         <p class="mt-0.5 text-xs text-ice/50">${m.arch}, <span class="font-mono">${m.version}</span></p>
       </li>`).join('');
     $('[data-face-list]').innerHTML = FACES.map((f) => `
-      <li class="flex items-center gap-3 rounded-xl border border-ice/[0.07] bg-abyss/40 p-3">
+      <li class="flex items-center gap-3 rounded-xl bg-ice/[0.04] p-3 light:bg-sea/[0.05]">
         <span class="grid size-9 shrink-0 place-items-center rounded-full bg-sea/30 text-xs font-semibold text-electric">${AIROV.initials(f.name)}</span>
         <span class="min-w-0 leading-tight"><span class="block truncate text-[13px] font-semibold">${f.name}</span><span class="block truncate text-xs text-ice/50">${f.note}, added ${f.added}</span></span>
       </li>`).join('');
     $('[data-event-list]').innerHTML = events.map((e) => `
-      <li class="rounded-xl border border-ice/[0.07] bg-abyss/40 p-3">
+      <li class="rounded-xl bg-ice/[0.04] p-3 light:bg-sea/[0.05]">
         <p class="text-[13px] leading-snug text-ice/80">${esc(e.text)}</p>
         <p class="mt-1 font-mono text-[11px] text-ice/40">${e.time}</p>
       </li>`).join('');
@@ -366,8 +366,8 @@
      Run panel
      ════════════════════════════════════════════════════════════════════════ */
   const STATUS_CLS = { done: 'bg-aqua/15 text-aqua', running: 'bg-warn/15 text-warn', stopped: 'bg-alert/15 text-alert' };
-  // Log cards take their status colour: a tinted border and background matching the status pill.
-  const LOG_CARD_CLS = { done: 'border-aqua/25 bg-aqua/[0.05]', running: 'border-warn/30 bg-warn/[0.06]', stopped: 'border-alert/30 bg-alert/[0.06]' };
+  // Log cards take their status colour as a soft fill, like a callout (no border).
+  const LOG_CARD_CLS = { done: 'bg-aqua/[0.08]', running: 'bg-warn/[0.09]', stopped: 'bg-alert/[0.09]' };
 
   function renderLog() {
     const logs = doc.logs;
@@ -375,7 +375,7 @@
     $('[data-log-meta]').textContent = logs.length ? plural(logs.length, 'entry').replace('entrys', 'entries') : 'No entries';
     $('[data-log]').innerHTML = logs.length ? logs.slice().reverse().map((l) => {
       const cat = l.cat === 'workflow' ? WORKFLOW_CAT : CAT[l.cat];
-      return `<li class="rounded-xl border p-3 ${LOG_CARD_CLS[l.status]}">
+      return `<li class="rounded-xl p-3 ${LOG_CARD_CLS[l.status]}">
         <div class="flex items-center gap-2">
           <span class="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium" style="color:${cat.color};background:${tint(cat.color, 10)}">${cat.label}</span>
           <span class="min-w-0 flex-1 truncate text-[13px] font-semibold">${esc(l.title)}</span>

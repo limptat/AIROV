@@ -887,7 +887,10 @@
       const chip = $('[data-menu-trigger]', root);
       const name = panel.getAttribute('aria-label');
       const only = f.options.find((o) => on.has(o.id));
-      $('[data-filter-label]', chip).textContent = !on.size ? name : on.size === 1 ? only.label : `${name} · ${on.size}`;
+      $('[data-filter-label]', chip).textContent = on.size === 1 ? only.label : name;
+      const countBadge = $('[data-filter-count]', chip);   // two or more ticked: the menu's name and a count badge
+      countBadge.hidden = on.size < 2;
+      countBadge.textContent = on.size;
       chip.toggleAttribute('data-active', on.size > 0);
       chip.setAttribute('aria-label', on.size ? `${name}: ${f.options.filter((o) => on.has(o.id)).map((o) => o.label).join(', ')}` : name);
       // How many streams each option would leave, given the search and the other filters

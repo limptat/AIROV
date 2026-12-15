@@ -51,6 +51,7 @@
 
   function setSubmitting(isSubmitting) {
     submitBtn.disabled = isSubmitting;
+    submitBtn.setAttribute('aria-busy', String(isSubmitting));   // busy, not unavailable: it keeps its colour
     spinner.classList.toggle('hidden', !isSubmitting);
     submitLbl.textContent = isSubmitting ? 'Entering…' : `Enter as ${LABELS[role()]}`;
   }

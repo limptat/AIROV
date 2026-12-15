@@ -145,10 +145,10 @@ NASA Visible Earth (Earth at Night, Blue Marble, plus water, terrain and cloud m
 ## Sync page
 
 - The page heading says what Sync does and, beside it, how this site is linked: *Cloud-relayed* (warn pill; its tooltip says why) or direct. **Pause all** pauses every transfer and becomes *Resume all*.
-- Four tiles: this device (name and ID with Copy), version, uptime and overall sync (percent, what's left, and a `progress` bar that turns aqua at 100%).
+- Four key figures as flat, filled cards (`stat-strip`, `stat`), each with an icon for what it measures: this device (name and ID with Copy), version, uptime and overall sync (percent, what's left, and a `progress` bar that turns aqua at 100%).
 - Shared folders: each row has its state (pill), path, a progress bar (Sea/Electric while syncing, aqua when up to date, warn when paused), size, how many devices share it and the current speed. Pause and Resume sit at the end of the row; a folder that is up to date has nothing to pause. **Add folder** asks for a name, a path and which devices to share with.
 - Devices: status dot, name and site, short device ID, link (Relay, Direct · QUIC), speeds in and out, and a status pill. **Add device** checks the ID's format (8 groups of 7 letters and digits) and adds it as *Waiting* until the other site adds this one.
-- Connectivity: Relay, Global discovery and Local discovery (On / Off pills), and the listen addresses (the count opens the list). When the link is relayed, a note explains why and how to get a direct link.
+- Connectivity: Relay, Global discovery and Local discovery (On / Off pills), and the listen addresses (the count opens the list). When the link is relayed, a warn callout explains why and how to get a direct link.
 - Recent events: newest first, each with a coloured dot (device, folder, system, problem), a plain sentence, how long ago and the event's name in the sync service's log (monospace), for whoever needs to look it up. Tabs: All, Devices, Folders, Problems.
 
 ## Faces page
@@ -171,6 +171,17 @@ NASA Visible Earth (Earth at Night, Blue Marble, plus water, terrain and cloud m
 - Every app page's header shows how many vehicles are streaming now, after the nav: an aqua *27 live* pill, or *No active streams* (idle pill) when none are. It opens the Fleet viewer (on the Fleet viewer itself it is just a label).
 - It shows from `lg` (1024 px) up, where the header has room.
 
+## Visual hierarchy (15 Dec 2026)
+
+The same hierarchy as Smart GeoRisk, so the eye goes first to what each page is for.
+
+- **One blue button per view: its main action.** *Start session* on Pilot, *Run* in Vision, *Register person* on Faces, and the main action of each dialog. Buttons inside panels and cards are secondary: Fleet's *Watch stream* on each selected vehicle, Faces' *Start camera* and *Upload a photo instead*. A primary button you can't use yet turns neutral (`.btn-primary:disabled`), so the eye goes to what you can do; one that is busy (`aria-busy="true"`, the login's *Entering…*) keeps its colour. Vision's blue Save-name tick does the same when the name is empty.
+- **Key figures as flat, filled cards** (`stat-strip` with `stat` cards): no border and no shadow, so they sit a level below the panels of work. The label sits above, with an icon for what the card measures at the top right (an 18px line icon in muted grey, thin stroke, no background; Sync: server, tag, clock, sync; Pilot: clock, activity, monitor, eye). The figure leads (large, semibold, in the logo colours: Electric Cyan at night, Signature Blue by day), a note can sit under it. A figure that blocks the work fills its card in its tone (`data-tone="alert"`); one that needs attention colours only the figure (`data-tone="warn"`). Sync's four figures use them, and Pilot's stream stats a step smaller (`text-2xl`), so the player keeps the lead.
+- **Callouts are filled, like a toast** (`callout`, `callout-info`, `callout-warn`, `callout-alert`, `callout-ok`): no border, a soft fill in their tone and the icon (the first child) in a round badge. `callout-alert` is warm: a coral between alert and amber, on a peach fill by day. Sync's *Why relayed?* note and Faces' photo check use them.
+- **Counts are one filled badge** (`count`) beside every label that has one: Vision's *Results* and *Log* tabs and node library groups, the *Shared folders*, *Devices* and *Registered people* titles, *Layers*, and Fleet's filter chips (two or more ticked: the menu's name and a count). On the selected tab or an active chip it turns Sea Blue by day, cyan-tinted at night.
+- **Cards inside a panel are filled, not outlined:** Faces' registered people, Vision's models, faces and events, and Vision's log entries (in their status colour). Pilot's *How streaming works* steps are flat, filled cards too, a level below *Start session*.
+- **The page lede** (`page-lede`, under `page-title`) is a step smaller (15 px) and quieter than panel titles: Sync, Faces and Pilot.
+
 ## App header on small screens
 
 - The nav uses short labels at every width: *Pilot*, *Fleet*, *Vision*, *Sync*, *Faces*.
@@ -182,7 +193,8 @@ Shared component classes: `btn` (`btn-primary`, `btn-secondary`, `btn-ghost`, `b
 `panel`, `field`, `field-label`, `value-box`, `pill` (`pill-live`, `pill-idle`, `pill-warn`, `pill-alert`), `live-dot`, `nav-link`, `tab`, `toggle` (`toggle-knob`, `toggle-on`/`toggle-off`), `dialog`,
 `mode-switch` (`mode-switch-compact` shows one button on phones), `logo-for-dark`, `logo-for-light`,
 `user-chip` (the account button in the header), `menu`, `menu-item`,
-`switch` (compact on/off for lists of settings, such as Map layers), `group-label` (small uppercase label over a group of rows), `progress` (`data-tone="done"`, `"warn"`, `"alert"`), `range` (slider; set `--value` to fill it).
+`switch` (compact on/off for lists of settings, such as Map layers), `group-label` (small uppercase label over a group of rows), `progress` (`data-tone="done"`, `"warn"`, `"alert"`), `range` (slider; set `--value` to fill it),
+`stat-strip` (`stat`, `stat-value`, `stat-note`; `data-tone="alert"` or `"warn"`), `callout` (`callout-info`, `callout-warn`, `callout-alert`, `callout-ok`), `count`, `page-title`, `page-lede`.
 
 ## Moving to Angular
 

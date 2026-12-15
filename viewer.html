@@ -142,7 +142,7 @@
         <button type="button" class="btn btn-secondary btn-sm bg-abyss/70 light:bg-trench/90" data-layers-toggle aria-expanded="false" aria-controls="layers-panel">
           <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m2 12 9.17 4.18a2 2 0 0 0 1.66 0L22 12"/><path d="m2 17 9.17 4.18a2 2 0 0 0 1.66 0L22 17"/></svg>
           Layers
-          <span data-layers-count class="rounded-full bg-ice/10 px-1.5 font-mono text-[11px] text-ice/80">0</span>
+          <span data-layers-count class="count">0</span>
         </button>
       </div>
       <!-- ▲ app-map-layers -->
@@ -203,7 +203,7 @@
               <div class="flex items-baseline justify-between gap-3 @min-[21rem]:block"><dt class="eyebrow-stat">Current</dt><dd class="font-mono whitespace-nowrap @min-[21rem]:mt-0.5" data-c="current"></dd></div>
             </dl>
           </div>
-          <button type="button" class="btn btn-primary btn-sm mt-2.5 w-full" data-c-watch><svg class="size-3 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg>Watch stream</button>
+          <button type="button" class="btn btn-secondary btn-sm mt-2.5 w-full" data-c-watch><svg class="size-3 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg>Watch stream</button>
         </article>
       </template>
     </section>
@@ -226,28 +226,28 @@
         </div>
         <!-- ▼ app-stream-filters
              Region, Depth and Task menus: tick any number in each (a stream shows if it matches one ticked option in every menu
-             that has any ticked). A chip with one option shows its name, with more it shows a count. Each option shows how many
+             that has any ticked). A chip with one option ticked shows its name; with more it shows a count badge (.count). Each option shows how many
              streams it would leave. The list, the live count and the globe follow the filters (and the search): vehicles that
              don't match dim on the globe. The eraser clears the filters.
              Angular: <app-stream-filters [(filters)]>, one CDK Menu (cdkMenuItemCheckbox) per filter. -->
         <div class="flex shrink-0 flex-wrap items-center gap-1.5 px-4 pb-2" data-filters role="group" aria-label="Filter streams">
           <div class="relative" data-filter="area">
             <button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="filter-area" class="group inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-ice/12 bg-abyss/40 pr-2 pl-2.5 text-xs font-medium text-ice/70 transition-colors outline-offset-2 hover:border-ice/25 hover:text-ice focus-visible:outline-2 focus-visible:outline-electric aria-expanded:border-ice/25 aria-expanded:text-ice data-active:border-electric/60 data-active:bg-signature/30 data-active:text-ice light:border-ice/15 light:bg-trench light:data-active:border-sea/60 light:data-active:bg-sea/[0.08]">
-              <span data-filter-label>Region</span>
+              <span data-filter-label>Region</span><span data-filter-count class="count" hidden></span>
               <svg class="size-3.5 shrink-0 text-ice/45 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <div id="filter-area" data-menu-panel role="menu" aria-label="Region" tabindex="-1" hidden class="menu absolute top-full left-0 z-30 mt-1.5 w-60 p-1.5"></div>
           </div>
           <div class="relative" data-filter="depth">
             <button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="filter-depth" class="group inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-ice/12 bg-abyss/40 pr-2 pl-2.5 text-xs font-medium text-ice/70 transition-colors outline-offset-2 hover:border-ice/25 hover:text-ice focus-visible:outline-2 focus-visible:outline-electric aria-expanded:border-ice/25 aria-expanded:text-ice data-active:border-electric/60 data-active:bg-signature/30 data-active:text-ice light:border-ice/15 light:bg-trench light:data-active:border-sea/60 light:data-active:bg-sea/[0.08]">
-              <span data-filter-label>Depth</span>
+              <span data-filter-label>Depth</span><span data-filter-count class="count" hidden></span>
               <svg class="size-3.5 shrink-0 text-ice/45 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <div id="filter-depth" data-menu-panel role="menu" aria-label="Depth" tabindex="-1" hidden class="menu absolute top-full left-0 z-30 mt-1.5 w-60 p-1.5"></div>
           </div>
           <div class="relative" data-filter="task">
             <button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="filter-task" class="group inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-ice/12 bg-abyss/40 pr-2 pl-2.5 text-xs font-medium text-ice/70 transition-colors outline-offset-2 hover:border-ice/25 hover:text-ice focus-visible:outline-2 focus-visible:outline-electric aria-expanded:border-ice/25 aria-expanded:text-ice data-active:border-electric/60 data-active:bg-signature/30 data-active:text-ice light:border-ice/15 light:bg-trench light:data-active:border-sea/60 light:data-active:bg-sea/[0.08]">
-              <span data-filter-label>Task</span>
+              <span data-filter-label>Task</span><span data-filter-count class="count" hidden></span>
               <svg class="size-3.5 shrink-0 text-ice/45 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <div id="filter-task" data-menu-panel role="menu" aria-label="Task" tabindex="-1" hidden class="menu absolute top-full left-0 z-30 mt-1.5 w-60 p-1.5"></div>

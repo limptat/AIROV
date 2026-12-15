@@ -84,7 +84,7 @@
       <div class="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div class="max-w-xl">
           <h1 id="idle-title" class="text-[2rem] leading-tight font-semibold tracking-[-0.01em] [font-stretch:112%]">No active session</h1>
-          <p class="mt-3 text-base leading-relaxed text-ice/65">Start a session to get an RTMP server and stream key. Once your encoder connects, your team can watch your feed live in Fleet viewer.</p>
+          <p class="page-lede mt-3">Start a session to get an RTMP server and stream key. Once your encoder connects, your team can watch your feed live in Fleet viewer.</p>
         </div>
         <button type="button" data-start class="btn btn-primary btn-lg">
           <svg class="size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg>
@@ -93,17 +93,17 @@
       </div>
 
       <ol class="mt-12 grid gap-3 sm:grid-cols-3" aria-label="How streaming works">
-        <li class="panel p-5">
+        <li class="rounded-2xl bg-ice/[0.04] p-5 light:bg-sea/[0.06]">
           <span class="grid size-8 place-items-center rounded-full border border-electric/40 font-mono text-sm text-electric">1</span>
           <h2 class="mt-4 text-base font-semibold">Start a session</h2>
           <p class="mt-1 text-sm leading-relaxed text-ice/60">You get an RTMP server address and a private stream key.</p>
         </li>
-        <li class="panel p-5">
+        <li class="rounded-2xl bg-ice/[0.04] p-5 light:bg-sea/[0.06]">
           <span class="grid size-8 place-items-center rounded-full border border-electric/40 font-mono text-sm text-electric">2</span>
           <h2 class="mt-4 text-base font-semibold">Connect your encoder</h2>
           <p class="mt-1 text-sm leading-relaxed text-ice/60">Paste both into OBS or your ROV's encoder and start streaming.</p>
         </li>
-        <li class="panel p-5">
+        <li class="rounded-2xl bg-ice/[0.04] p-5 light:bg-sea/[0.06]">
           <span class="grid size-8 place-items-center rounded-full border border-electric/40 font-mono text-sm text-electric">3</span>
           <h2 class="mt-4 text-base font-semibold">Go live</h2>
           <p class="mt-1 text-sm leading-relaxed text-ice/60">Your team can watch from shore as soon as the first frames arrive.</p>
@@ -168,13 +168,15 @@
           </div>
         </div>
 
-        <!-- Stream stats -->
-        <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <!-- Stat values use the logo colours: Electric Cyan on dark, Signature Blue on light. -->
-          <div class="panel px-4 py-3"><dt class="eyebrow-stat">Uptime</dt><dd class="mt-1 font-mono text-lg text-electric light:text-signature" data-stat="uptime">—</dd></div>
-          <div class="panel px-4 py-3"><dt class="eyebrow-stat">Bitrate</dt><dd class="mt-1 font-mono text-lg text-electric light:text-signature" data-stat="bitrate">—</dd></div>
-          <div class="panel px-4 py-3"><dt class="eyebrow-stat">Resolution</dt><dd class="mt-1 font-mono text-lg text-electric light:text-signature" data-stat="resolution">—</dd></div>
-          <div class="panel px-4 py-3"><dt class="eyebrow-stat">Watching</dt><dd class="mt-1 font-mono text-lg text-electric light:text-signature" data-stat="viewers">—</dd></div>
+        <!-- Stream stats: key figures as flat, filled cards (.stat-strip, .stat), a level below the player and the session panel;
+             a step smaller (text-2xl) than on Sync, so the player keeps the lead. Each label carries an icon for what it
+             measures (clock, activity, monitor, eye), a quiet line icon at the top right.
+             Values use the logo colours: Electric Cyan on dark, Signature Blue on light. -->
+        <dl class="stat-strip lg:grid-cols-2 xl:grid-cols-4">
+          <div class="stat"><dt>Uptime <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></dt><dd class="stat-value text-2xl max-sm:text-xl" data-stat="uptime">—</dd></div>
+          <div class="stat"><dt>Bitrate <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg></dt><dd class="stat-value text-2xl max-sm:text-xl" data-stat="bitrate">—</dd></div>
+          <div class="stat"><dt>Resolution <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg></dt><dd class="stat-value text-2xl max-sm:text-xl" data-stat="resolution">—</dd></div>
+          <div class="stat"><dt>Watching <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></dt><dd class="stat-value text-2xl max-sm:text-xl" data-stat="viewers">—</dd></div>
         </dl>
       </div>
       <!-- ▲ app-stream-player -->

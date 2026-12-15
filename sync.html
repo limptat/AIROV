@@ -82,8 +82,8 @@
     <!-- ▼ Page heading: what Sync is for, how this site is connected, and Pause all -->
     <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
       <div class="max-w-2xl">
-        <h1 class="text-[1.75rem] leading-tight font-semibold tracking-[-0.01em] [font-stretch:112%]">Data sync</h1>
-        <p class="mt-2 text-base leading-relaxed text-ice/65">Recordings, survey files and AI results stay in step between every vessel and shore. When a link drops, transfers pick up where they stopped.</p>
+        <h1 class="page-title">Data sync</h1>
+        <p class="page-lede">Recordings, survey files and AI results stay in step between every vessel and shore. When a link drops, transfers pick up where they stopped.</p>
       </div>
       <div class="flex shrink-0 flex-wrap items-center gap-2">
         <span class="pill pill-warn" data-link-pill data-tip="Some devices can only be reached through the relay" data-tip-center>
@@ -98,33 +98,35 @@
       </div>
     </div>
 
-    <!-- ▼ app-sync-summary: this device, version, uptime, overall progress -->
-    <dl class="mt-8 grid grid-cols-2 gap-3 xl:grid-cols-4">
-      <div class="panel col-span-2 min-w-0 p-4 sm:col-span-1">
-        <dt class="eyebrow-stat">This device</dt>
-        <dd class="mt-1 truncate font-semibold" data-s="device-name"></dd>
-        <dd class="mt-1 flex items-center gap-1">
-          <span class="min-w-0 flex-1 truncate font-mono text-xs text-ice/55" data-s="device-id"></span>
+    <!-- ▼ app-sync-summary: this device, version, uptime, overall progress.
+         Key figures as flat, filled cards (.stat-strip, .stat): no border and no shadow, a level below the panels of work.
+         Each label carries an icon for what it measures (server, tag, clock, sync), a quiet line icon at the top right. -->
+    <dl class="stat-strip mt-8 lg:grid-cols-2 xl:grid-cols-4">
+      <div class="stat col-span-2 sm:col-span-1">
+        <dt>This device <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><path d="M6 6h.01M6 18h.01"/></svg></dt>
+        <dd class="mt-2 truncate text-lg leading-tight font-semibold" data-s="device-name"></dd>
+        <dd class="stat-note flex items-center gap-1">
+          <span class="min-w-0 flex-1 truncate font-mono" data-s="device-id"></span>
           <button type="button" class="btn btn-ghost btn-sm btn-icon -my-1 -mr-1.5" data-copy-device aria-label="Copy device ID" data-tip="Copy device ID"><svg data-copy-icon class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg data-copied-icon hidden class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
         </dd>
       </div>
-      <div class="panel p-4">
-        <dt class="eyebrow-stat">Version</dt>
-        <dd class="mt-1 font-mono text-xl text-electric light:text-signature" data-s="version"></dd>
-        <dd class="mt-1 flex items-center gap-1.5 text-xs text-aqua"><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Latest release</dd>
+      <div class="stat">
+        <dt>Version <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg></dt>
+        <dd class="stat-value" data-s="version"></dd>
+        <dd class="stat-note flex items-center gap-1.5 text-aqua"><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Latest release</dd>
       </div>
-      <div class="panel p-4">
-        <dt class="eyebrow-stat">Uptime</dt>
-        <dd class="mt-1 font-mono text-xl text-electric light:text-signature" data-s="uptime"></dd>
-        <dd class="mt-1 text-xs text-ice/55" data-s="since"></dd>
+      <div class="stat">
+        <dt>Uptime <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></dt>
+        <dd class="stat-value" data-s="uptime"></dd>
+        <dd class="stat-note" data-s="since"></dd>
       </div>
-      <div class="panel col-span-2 p-4 sm:col-span-1">
-        <dt class="eyebrow-stat">Overall sync</dt>
-        <dd class="mt-1 flex items-baseline justify-between gap-3">
-          <span class="font-mono text-xl text-electric light:text-signature" data-s="overall"></span>
+      <div class="stat col-span-2 sm:col-span-1">
+        <dt>Overall sync <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></dt>
+        <dd class="mt-2 flex items-baseline justify-between gap-3">
+          <span class="stat-value mt-0" data-s="overall"></span>
           <span class="text-xs text-ice/55" data-s="remaining"></span>
         </dd>
-        <dd class="mt-2.5"><div class="progress" data-s="overall-bar" role="progressbar" aria-label="Overall sync" aria-valuemin="0" aria-valuemax="100"><span></span></div></dd>
+        <dd class="mt-3"><div class="progress" data-s="overall-bar" role="progressbar" aria-label="Overall sync" aria-valuemin="0" aria-valuemax="100"><span></span></div></dd>
       </div>
     </dl>
 
@@ -136,7 +138,7 @@
              Pause or resume one folder from its row; Add folder shares a new one. -->
         <section class="panel" aria-labelledby="folders-title">
           <div class="flex items-center justify-between gap-3 border-b border-ice/[0.07] px-5 py-4 light:border-ice/10">
-            <h2 id="folders-title" class="panel-title">Shared folders <span class="ml-1 font-mono text-sm font-normal text-ice/45" data-folder-count></span></h2>
+            <h2 id="folders-title" class="panel-title">Shared folders <span class="count ml-1.5" data-folder-count></span></h2>
             <button type="button" class="btn btn-secondary btn-sm" data-add-folder><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add folder</button>
           </div>
           <ul data-folder-list class="divide-y divide-ice/[0.07] light:divide-ice/10"></ul>
@@ -150,7 +152,7 @@
         <!-- ▼ app-sync-devices: the other sites this device syncs with, how each is connected, and their transfer speed -->
         <section class="panel" aria-labelledby="devices-title">
           <div class="flex items-center justify-between gap-3 border-b border-ice/[0.07] px-5 py-4 light:border-ice/10">
-            <h2 id="devices-title" class="panel-title">Devices <span class="ml-1 font-mono text-sm font-normal text-ice/45" data-device-count></span></h2>
+            <h2 id="devices-title" class="panel-title">Devices <span class="count ml-1.5" data-device-count></span></h2>
             <button type="button" class="btn btn-secondary btn-sm" data-add-device><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add device</button>
           </div>
           <ul data-device-list class="divide-y divide-ice/[0.07] light:divide-ice/10"></ul>
@@ -173,9 +175,13 @@
               <ul id="listen-list" data-listen-list hidden class="mt-2 space-y-1 rounded-lg bg-abyss/60 p-2.5 font-mono text-xs text-ice/70 light:bg-ice/[0.04]"></ul>
             </div>
           </dl>
-          <div class="mt-5 rounded-xl border border-warn/25 bg-warn/[0.07] p-3.5 text-[13px] leading-relaxed text-ice/75" data-relay-note>
-            <p class="font-semibold text-warn">Why relayed?</p>
-            <p class="mt-1">Some devices can't be reached directly from this network, so their traffic goes through a relay, which is slower. Allowing TCP and UDP port <span class="font-mono">22000</span> through the firewall lets them connect directly.</p>
+          <!-- Callout (.callout-warn): filled, no border, the icon in a round badge -->
+          <div class="callout callout-warn mt-5 items-start text-[13px]" data-relay-note>
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+            <div class="min-w-0">
+              <p class="font-semibold">Why relayed?</p>
+              <p class="mt-0.5 text-ice/75">Some devices can't be reached directly from this network, so their traffic goes through a relay, which is slower. Allowing TCP and UDP port <span class="font-mono">22000</span> through the firewall lets them connect directly.</p>
+            </div>
           </div>
         </section>
 

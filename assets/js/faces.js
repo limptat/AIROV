@@ -95,11 +95,12 @@
 
   function showCheck(kind) {
     check.hidden = false;
-    check.className = 'mt-3 flex items-center gap-2 rounded-lg px-3 py-2 text-sm ' + {
-      loading: 'bg-ice/[0.05] text-ice/70',
-      checking: 'bg-ice/[0.05] text-ice/70',
-      ok: 'bg-aqua/10 text-aqua',
-      none: 'bg-warn/10 text-warn',
+    // A callout in the check's tone: filled, the icon in a round badge (.callout in styles.css)
+    check.className = 'callout mt-3 ' + {
+      loading: 'bg-ice/[0.05] text-ice/75',
+      checking: 'bg-ice/[0.05] text-ice/75',
+      ok: 'callout-ok',
+      none: 'callout-warn',
     }[kind];
     check.innerHTML = {
       loading: '<svg class="size-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg>Loading the face model (first photo only)…',
@@ -188,7 +189,7 @@
     $('[data-face-empty-title]').textContent = faces.length ? `No one matches “${search.value.trim()}”` : 'No one registered yet';
     $('[data-face-empty-text]').textContent = faces.length ? 'Check the spelling, or search by role.' : 'Take or upload a photo to register the first person. Detection starts looking for them right away.';
     grid.innerHTML = shown.map((f) => `
-      <li class="flex items-center gap-3 rounded-xl border border-ice/[0.07] bg-abyss/40 p-3 transition-shadow light:border-ice/10 light:bg-abyss/50 ${f.id === flash ? 'ring-2 ring-aqua/60' : ''}" data-face="${f.id}">
+      <li class="flex items-center gap-3 rounded-xl bg-ice/[0.04] p-3 transition-shadow light:bg-sea/[0.05] ${f.id === flash ? 'ring-2 ring-aqua/60' : ''}" data-face="${f.id}">
         ${f.photo
           ? `<img src="${f.photo}" alt="" class="size-12 shrink-0 rounded-full object-cover ring-1 ring-ice/15" />`
           : `<span class="grid size-12 shrink-0 place-items-center rounded-full bg-sea/25 text-sm font-semibold text-electric light:bg-sea/10 light:text-signature" aria-hidden="true">${esc(AIROV.initials(f.name))}</span>`}
