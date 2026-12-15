@@ -161,9 +161,9 @@ NASA Visible Earth (Earth at Night, Blue Marble, plus water, terrain and cloud m
 
 ## Login page fits the window
 
-- The login page is always exactly the window's height, and it only scrolls when the content really can't fit.
+- The login page is as tall as the window, and it only scrolls when the content really can't fit.
 - The spacing in the entry panel (padding, gaps, role-card padding) shrinks smoothly as the window gets shorter, through one CSS variable, `--fit`. The comment above the entry panel in `login.html` gives the numbers.
-- Side by side (from 1024 px wide): the full design from 928 px tall, still no scrolling down to 720 px. Shorter than that, only the entry panel scrolls; the brand side stays put.
+- Side by side (from 1024 px wide): the full design from 928 px tall, still no scrolling down to 720 px. The page never gets shorter than 720 px, so in a shorter window the whole page scrolls, brand side and entry panel together, and nothing gets squashed.
 - Stacked (narrower windows): the brand banner becomes a slim strip with the logo, and the headline shows only on windows at least 1280 px tall. The form fits without scrolling from about 840 px tall.
 
 ## Fleet status in the header
