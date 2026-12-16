@@ -325,7 +325,9 @@
     @apply m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-ice/10 bg-trench p-0 text-ice shadow-2xl shadow-shade/50;
   }
 
-  /* Key figures: flat, filled cards (no border, no shadow), a quieter level than the panels of work around them.
+  /* Key figures: filled cards with no shadow, a quieter level than the panels of work around them. By day they take the
+     same fill as Pilot's How streaming works cards, Sea Blue at 6% with no outline (see .stat below). At night they stay
+     flat, a 5% Ice White fill with no outline.
      The label sits above with an icon for what the card measures at the top right (an SVG inside the dt: a quiet 18px
      line icon in muted grey, thin stroke, no background), the figure leads (large, semibold, in the logo colour: Electric Cyan at night,
      Signature Blue by day), a note can sit under it. Where the figures sit under the page's main content (Pilot's player) they
@@ -333,6 +335,8 @@
      (data-tone="alert"); one that needs attention colours only the figure (data-tone="warn").
      Markup: <dl class="stat-strip"><div class="stat"><dt>Label <svg class="size-[18px]" …>…</svg></dt><dd class="stat-value">3</dd><dd class="stat-note">…</dd></div>…</dl> */
   .stat-strip { @apply grid grid-cols-2 gap-3 lg:grid-cols-4; }
+  /* By day (16 Dec 2026): Sea Blue at 6%, the same fill as Pilot's How streaming works step cards, with no outline and
+     no shadow (replaces the inset #E3EBEE). At night the card stays a 5% ice fill. */
   .stat { @apply flex min-w-0 flex-col rounded-2xl bg-ice/[0.05] px-5 py-4 light:bg-sea/[0.06]; }
   .stat > dt { @apply flex items-center justify-between gap-3 text-[13px] font-medium text-ice/60 light:text-ice/70; }
   .stat > dt > svg { @apply shrink-0 overflow-visible text-ice/45 light:text-ice/50; stroke-width: 1.75; }

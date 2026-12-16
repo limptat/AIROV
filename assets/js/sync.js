@@ -3,7 +3,7 @@
 
    Angular: SyncPage
      <app-sync-summary [status]>                       — this device, version, uptime, overall progress
-     <app-sync-folders [folders] (pause) (add)>        — shared folders and their state
+     <app-sync-folders [folders] (pause) (pauseAll) (add)> — shared folders and their state; Pause all and Add folder in its header
      <app-sync-devices [devices] (add)>                — the other sites and how each is connected
      <app-sync-connectivity [connectivity]>            — relay, discovery, listen addresses
      <app-sync-events [events]>                        — newest first, with All / Devices / Folders / Problems tabs

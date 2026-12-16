@@ -79,7 +79,7 @@
 
   <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
 
-    <!-- ▼ Page heading: what Sync is for, how this site is connected, and Pause all -->
+    <!-- ▼ Page heading: what Sync is for and how this site is connected -->
     <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
       <div class="max-w-2xl">
         <h1 class="page-title">Data sync</h1>
@@ -90,16 +90,11 @@
           <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
           <span data-link-label>Cloud-relayed</span>
         </span>
-        <button type="button" class="btn btn-secondary btn-sm" data-pause-all aria-pressed="false">
-          <svg data-pause-icon class="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
-          <svg data-resume-icon hidden class="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg>
-          <span data-pause-label>Pause all</span>
-        </button>
       </div>
     </div>
 
     <!-- ▼ app-sync-summary: this device, version, uptime, overall progress.
-         Key figures as flat, filled cards (.stat-strip, .stat): no border and no shadow, a level below the panels of work.
+         Key figures as filled cards (.stat-strip, .stat) with no shadow, a level below the panels of work: pale cyan with a hairline by day, flat at night.
          Each label carries an icon for what it measures (server, tag, clock, sync), a quiet line icon at the top right. -->
     <dl class="stat-strip mt-8 lg:grid-cols-2 xl:grid-cols-4">
       <div class="stat col-span-2 sm:col-span-1">
@@ -135,11 +130,18 @@
 
         <!-- ▼ app-sync-folders
              Every shared folder with its state: Up to date, Syncing (progress and speed), Paused, or an error.
-             Pause or resume one folder from its row; Add folder shares a new one. -->
+             Add folder shares a new one; pause or resume one folder from its row, or every folder with Pause all. -->
         <section class="panel" aria-labelledby="folders-title">
-          <div class="flex items-center justify-between gap-3 border-b border-ice/[0.07] px-5 py-4 light:border-ice/10">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ice/[0.07] px-5 py-4 light:border-ice/10">
             <h2 id="folders-title" class="panel-title">Shared folders <span class="count ml-1.5" data-folder-count></span></h2>
-            <button type="button" class="btn btn-secondary btn-sm" data-add-folder><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add folder</button>
+            <div class="flex shrink-0 items-center gap-2">
+              <button type="button" class="btn btn-secondary btn-sm" data-add-folder><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add folder</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-pause-all aria-pressed="false">
+                <svg data-pause-icon class="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+                <svg data-resume-icon hidden class="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg>
+                <span data-pause-label>Pause all</span>
+              </button>
+            </div>
           </div>
           <ul data-folder-list class="divide-y divide-ice/[0.07] light:divide-ice/10"></ul>
           <div data-folders-empty hidden class="flex flex-col items-center px-6 py-12 text-center">
