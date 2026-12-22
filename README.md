@@ -196,6 +196,15 @@ Shared component classes: `btn` (`btn-primary`, `btn-secondary`, `btn-ghost`, `b
 `switch` (compact on/off for lists of settings, such as Map layers), `group-label` (small uppercase label over a group of rows), `progress` (`data-tone="done"`, `"warn"`, `"alert"`), `range` (slider; set `--value` to fill it),
 `stat-strip` (`stat`, `stat-value`, `stat-note`; `data-tone="alert"` or `"warn"`), `callout` (`callout-info`, `callout-warn`, `callout-alert`, `callout-ok`), `count`, `page-title`, `page-lede`.
 
+## Browsers and devices
+
+Checked in the three browser engines, Chromium (Chrome, Edge, Samsung Internet), WebKit (Safari, and every browser on iPhone) and Gecko (Firefox), from a 320 px phone to a 2560 px screen, upright and on its side. The oldest versions that work are the ones Tailwind CSS v4 supports: Chrome and Edge 111, Safari 16.4 (iPhone and iPad on iOS 16.4) and Firefox 128.
+
+- **Touch screens** (`@media (pointer: coarse)`, at the end of `src/styles.css`): text fields are 16 px, so Safari doesn't zoom the page in when one is tapped, and small text links, switches and anything with the class `tap` take a finger-sized tap without looking any bigger.
+- **Rows that don't fit** (`strip`): the header links scroll sideways on narrow screens. `initStrips` in `app.js` brings the current item into view and fades the edge that hides more.
+- **Vision**: *Fit* always shows the whole workflow, down to a phone; the minimap hides when the window is too short for it.
+- Each page's `format-detection` meta tag stops phones turning IDs and coordinates into phone links.
+
 ## Moving to Angular
 
 1. Create the app (`ng new`). Add Tailwind v4 (`npm i tailwindcss @tailwindcss/postcss`), then copy `src/styles.css` into the app's `src/styles.css`.

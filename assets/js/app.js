@@ -68,12 +68,36 @@
     });
 
     document.querySelectorAll('[data-user-menu]').forEach(initUserMenu);
+    initStrips();
 
     document.querySelectorAll('[data-sign-out]').forEach((button) => {
       button.addEventListener('click', () => { session.clear(); window.location.href = 'login.html'; });
     });
 
     return operator;
+  }
+
+  /* ── Strips: rows of links or tabs that scroll sideways on narrow screens (.strip) ──
+     Brings the current item into view and marks the edges that hide more (data-fade), which the stylesheet fades out. */
+  function initStrips() {
+    document.querySelectorAll('.strip').forEach((strip) => {
+      const fade = () => {
+        const max = strip.scrollWidth - strip.clientWidth;
+        const start = strip.scrollLeft > 2, end = strip.scrollLeft < max - 2;
+        strip.dataset.fade = max < 3 ? 'none' : start && end ? 'both' : start ? 'start' : 'end';
+      };
+      const show = (item) => {
+        if (!item || strip.scrollWidth <= strip.clientWidth) return;
+        const a = item.getBoundingClientRect(), b = strip.getBoundingClientRect();
+        strip.scrollLeft += a.left + a.width / 2 - (b.left + b.width / 2);
+      };
+      const refresh = () => { show(strip.querySelector('[aria-current="page"], [aria-selected="true"]')); fade(); };
+      refresh();
+      strip.addEventListener('scroll', fade, { passive: true });
+      strip.addEventListener('click', (e) => show(e.target.closest('[role="tab"]')));
+      if (window.ResizeObserver) new ResizeObserver(refresh).observe(strip);
+      document.fonts?.ready.then(refresh);
+    });
   }
 
   // Same icons as the role picker on the login page
@@ -232,7 +256,7 @@
 
   window.AIROV = {
     ...(window.AIROV || {}),
-    ROLE_LABEL, session, initials, initShell, initMenu: initUserMenu, toast, copy,
+    ROLE_LABEL, session, initials, initShell, initMenu: initUserMenu, initStrips, toast, copy,
     fmtDuration, fmtClock, fmtCoord, fmtNumber, uuid, hash, rng, prefersReducedMotion,
   };
 })();

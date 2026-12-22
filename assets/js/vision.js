@@ -218,13 +218,15 @@
   function fit() {
     const b = nodeBounds(); const W = canvas.clientWidth; const H = canvas.clientHeight;
     if (!b) { view = { x: W / 2, y: H / 2, k: 1 }; applyView(); return; }
-    const k = Math.max(0.35, Math.min(1.1, Math.min((W - 120) / (b.x1 - b.x0), (H - 140) / (b.y1 - b.y0))));
+    // The margins shrink with the canvas, so the whole workflow always fits, down to a phone
+    const mx = Math.min(120, W * 0.1), my = Math.min(140, H * 0.3);
+    const k = Math.max(0.12, Math.min(1.1, Math.min((W - mx) / (b.x1 - b.x0), (H - my) / (b.y1 - b.y0))));
     view = { k, x: (W - (b.x1 - b.x0) * k) / 2 - b.x0 * k, y: (H - (b.y1 - b.y0) * k) / 2 - b.y0 * k };
     applyView();
   }
 
   function zoomAt(k, px = canvas.clientWidth / 2, py = canvas.clientHeight / 2) {
-    const next = Math.max(0.3, Math.min(2, k));
+    const next = Math.max(Math.min(0.3, view.k), Math.min(2, k)); // a fitted view can be smaller than 30%
     view.x = px - (px - view.x) * (next / view.k);
     view.y = py - (py - view.y) * (next / view.k);
     view.k = next; applyView();
@@ -232,7 +234,7 @@
 
   function renderMinimap() {
     const b = nodeBounds();
-    minimap.parentElement.classList.toggle('sm:block', Boolean(b));
+    minimap.parentElement.classList.toggle('minimap-on', Boolean(b));
     if (!b) { minimap.innerHTML = ''; return; }
     const vx = -view.x / view.k, vy = -view.y / view.k, vw = canvas.clientWidth / view.k, vh = canvas.clientHeight / view.k;
     const x0 = Math.min(b.x0, vx) - 40, y0 = Math.min(b.y0, vy) - 40;

@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="format-detection" content="telephone=no" />
   <title>AIROV · Fleet viewer</title>
   <meta name="theme-color" content="#020A1C" />
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg" />
@@ -15,13 +16,13 @@
 
   <!-- ▼ app-header -->
   <header class="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-3 border-b border-ice/[0.07] bg-abyss/85 px-4 backdrop-blur-md max-lg:bg-abyss sm:gap-6 lg:px-6">
-    <a href="viewer.html" class="shrink-0 rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-electric">
+    <a href="viewer.html" class="tap shrink-0 rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-electric">
       <img src="assets/img/airov-symbol-reversed.svg" alt="AIROV" class="logo-for-dark h-[22px] w-auto sm:hidden" />
       <img src="assets/img/airov-symbol.svg" alt="AIROV" class="logo-for-light h-[22px] w-auto sm:hidden" />
       <img src="assets/img/airov-logo-reversed.svg" alt="AIROV" class="logo-for-dark h-[22px] w-auto max-sm:hidden" />
       <img src="assets/img/airov-logo.svg" alt="AIROV" class="logo-for-light h-[22px] w-auto max-sm:hidden" />
     </a>
-    <nav aria-label="Main" class="scroll-thin flex min-w-0 gap-1 self-stretch overflow-x-auto">
+    <nav aria-label="Main" class="strip flex min-w-0 gap-1 self-stretch">
       <a href="pilot.html" data-nav="pilot" data-roles="pilot" class="nav-link">Pilot</a>
       <a href="viewer.html" data-nav="viewer" class="nav-link">Fleet</a>
       <a href="vision.html" data-nav="vision" class="nav-link">Vision</a>

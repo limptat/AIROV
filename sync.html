@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="format-detection" content="telephone=no" />
   <title>AIROV · Sync</title>
   <meta name="theme-color" content="#020A1C" />
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg" />
@@ -15,13 +16,13 @@
 
   <!-- ▼ app-header -->
   <header class="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-3 border-b border-ice/[0.07] bg-abyss/85 px-4 backdrop-blur-md max-lg:bg-abyss sm:gap-6 lg:px-6">
-    <a href="viewer.html" class="shrink-0 rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-electric">
+    <a href="viewer.html" class="tap shrink-0 rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-electric">
       <img src="assets/img/airov-symbol-reversed.svg" alt="AIROV" class="logo-for-dark h-[22px] w-auto sm:hidden" />
       <img src="assets/img/airov-symbol.svg" alt="AIROV" class="logo-for-light h-[22px] w-auto sm:hidden" />
       <img src="assets/img/airov-logo-reversed.svg" alt="AIROV" class="logo-for-dark h-[22px] w-auto max-sm:hidden" />
       <img src="assets/img/airov-logo.svg" alt="AIROV" class="logo-for-light h-[22px] w-auto max-sm:hidden" />
     </a>
-    <nav aria-label="Main" class="scroll-thin flex min-w-0 gap-1 self-stretch overflow-x-auto">
+    <nav aria-label="Main" class="strip flex min-w-0 gap-1 self-stretch">
       <a href="pilot.html" data-nav="pilot" data-roles="pilot" class="nav-link">Pilot</a>
       <a href="viewer.html" data-nav="viewer" class="nav-link">Fleet</a>
       <a href="vision.html" data-nav="vision" class="nav-link">Vision</a>
@@ -86,7 +87,7 @@
         <p class="page-lede">Recordings, survey files and AI results stay in step between every vessel and shore. When a link drops, transfers pick up where they stopped.</p>
       </div>
       <div class="flex shrink-0 flex-wrap items-center gap-2">
-        <span class="pill pill-warn" data-link-pill data-tip="Some devices can only be reached through the relay" data-tip-center>
+        <span class="pill pill-warn max-md:[&::after]:right-auto max-md:[&::after]:left-0 max-md:[&::after]:w-max max-md:[&::after]:max-w-[calc(100vw-2rem)] max-md:[&::after]:whitespace-normal" data-link-pill data-tip="Some devices can only be reached through the relay">
           <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
           <span data-link-label>Cloud-relayed</span>
         </span>
@@ -172,7 +173,7 @@
             <div>
               <div class="flex items-center justify-between gap-3">
                 <dt class="text-ice/60">Listen addresses</dt>
-                <dd><button type="button" class="group inline-flex cursor-pointer items-center gap-1 rounded-md font-mono text-ice outline-offset-2 hover:text-electric focus-visible:outline-2 focus-visible:outline-electric light:hover:text-sea" data-listen-toggle aria-expanded="false" aria-controls="listen-list"><span data-c="listen-count"></span><svg class="size-4 text-ice/45 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></dd>
+                <dd><button type="button" class="tap group inline-flex cursor-pointer items-center gap-1 rounded-md font-mono text-ice outline-offset-2 hover:text-electric focus-visible:outline-2 focus-visible:outline-electric light:hover:text-sea" data-listen-toggle aria-expanded="false" aria-controls="listen-list"><span data-c="listen-count"></span><svg class="size-4 text-ice/45 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></dd>
               </div>
               <ul id="listen-list" data-listen-list hidden class="mt-2 space-y-1 rounded-lg bg-abyss/60 p-2.5 font-mono text-xs text-ice/70 light:bg-ice/[0.04]"></ul>
             </div>
