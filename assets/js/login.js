@@ -72,7 +72,7 @@
     const operator = { name: nameInput.value.trim(), role: role() };
     AIROV.session.set(operator);
     setSubmitting(true);
-    setTimeout(() => { window.location.href = ROUTES[operator.role]; }, 700);
+    setTimeout(() => { window.location.href = AIROV.colorMode.carry(ROUTES[operator.role]); }, 700);
   });
 
   /* ── Sonar contacts on the map ──────────────────────────────────────────

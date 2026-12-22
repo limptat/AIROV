@@ -504,10 +504,10 @@
   width: 20rem; height: 20rem;
   border: 1px solid color-mix(in srgb, var(--color-electric) 55%, transparent);
 }
-.sonar-dot-pulse { width: 0.75rem; height: 0.75rem; background: var(--color-aqua); }
-.sonar-dot-core {
-  width: 0.75rem; height: 0.75rem; background: var(--color-aqua);
-  box-shadow: 0 0 0 6px rgb(69 214 197 / 0.16), 0 0 28px 6px rgb(69 214 197 / 0.45);
+.sonar-dot-pulse { width: 0.75rem; height: 0.75rem; background: #00CCFF; }
+.sonar-dot-core {   /* the logo's Electric Cyan; Sea Blue in light mode (below) */
+  width: 0.75rem; height: 0.75rem; background: #00CCFF;
+  box-shadow: 0 0 0 6px rgb(0 204 255 / 0.16), 0 0 28px 6px rgb(0 204 255 / 0.45);
 }
 /* The vehicle beside the dot: the Fleet globe's ship (Lucide "ship", the login page's #sonar-vehicle symbol) as a
    line drawing, 26 px, 1.75rem to the right of the dot's centre. Electric Cyan with a soft Sea Blue glow. The path has
@@ -572,9 +572,9 @@
    red LIVE badges (.text-abyss) and anything inside a forced-dark player keep their colour. */
 :is(.pill-live, .text-aqua) .live-dot:not(.text-abyss):where([data-color-mode="light"] *):not(:where([data-color-mode="dark"] *)),
 .live-dot.text-aqua:where([data-color-mode="light"] *):not(:where([data-color-mode="dark"] *)) { color: #00A08E; }
-/* Same brighter teal for the login page's sonar contacts (also graphics), with a matching glow. */
-[data-color-mode="light"] :is(.sonar-dot-pulse, .sonar-dot-core) { background: #00A08E; }
-[data-color-mode="light"] .sonar-dot-core { box-shadow: 0 0 0 6px rgb(0 160 142 / 0.16), 0 0 28px 6px rgb(0 160 142 / 0.4); }
+/* Login page's sonar contacts in light mode: Sea Blue, the primary button's colour, with a matching glow. */
+[data-color-mode="light"] :is(.sonar-dot-pulse, .sonar-dot-core) { background: #026BE3; }
+[data-color-mode="light"] .sonar-dot-core { box-shadow: 0 0 0 6px rgb(2 107 227 / 0.16), 0 0 28px 6px rgb(2 107 227 / 0.4); }
 /* The vehicle beside each contact: a Sea Blue line in light mode, without the glow. */
 [data-color-mode="light"] .sonar-dot-vehicle { stroke: #026BE3; filter: none; }
 

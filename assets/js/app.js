@@ -71,7 +71,7 @@
     initStrips();
 
     document.querySelectorAll('[data-sign-out]').forEach((button) => {
-      button.addEventListener('click', () => { session.clear(); window.location.href = 'login.html'; });
+      button.addEventListener('click', () => { session.clear(); window.location.href = AIROV.colorMode.carry('login.html'); });
     });
 
     return operator;

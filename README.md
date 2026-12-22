@@ -20,7 +20,7 @@ You don't need a server, internet access or a build step.
 | `vision.html` | Workflow editor: workflow list, node library (click or drag to add), a canvas (pan, zoom, move nodes, connect ports, delete, undo/redo), an editable workflow type (menu at the canvas's top left, with an *Enter new type* field for any other type), a minimap, and Run with Log, Results and Stream tabs. |
 
 **Things to try**
-- Switch between light and dark with the sun / moon buttons in the header (or at the top of the entry panel). The choice is remembered and applies to every page and open tab.
+- Switch between light and dark with the sun / moon buttons in the header (or at the top of the entry panel). The choice stays on every page and in every open tab, and goes along to ASH, the other products and the Design Docs.
 - Enter as a Pilot, then start a session. The encoder "connects" after 5 seconds.
 - In Vision, set Confidence filter → Min confidence to `0.1`, then run again. Results go from 1 detection to 2.
 - In the Fleet viewer, open **Layers** (bottom left), turn on AIS vessels and Earthquakes, then press **Locate** beside a seabed mosaic, or **View** to open it.
@@ -56,7 +56,7 @@ airov-prototype/
 │  ├─ fonts/             Archivo (UI), JetBrains Mono (IDs, telemetry)
 │  ├─ img/               airov-logo.svg (light), airov-logo-reversed.svg (dark), airov-symbol.svg (A mark, light), airov-symbol-reversed.svg (A mark, dark), favicon.svg
 │  ├─ js/
-│  │  ├─ theme.js        colour mode (light / dark): loaded in <head>, remembers the choice
+│  │  ├─ theme.js        colour mode (light / dark): loaded in <head>, remembers the choice and takes it along
 │  │  ├─ app.js          session, header, toasts, copy, formatting
 │  │  ├─ data.js         mock API data
 │  │  ├─ map-data.js     Fleet viewer map overlays and seabed mosaics (mock)
@@ -100,7 +100,7 @@ Light-mode accents are deepened so text in them keeps at least 4.5:1 contrast on
 
 ## Light and dark mode
 
-- `assets/js/theme.js` sets `data-color-mode="dark"` or `"light"` on `<html>` before the page paints. Dark is the default; the choice is saved in `localStorage` (`airov.colorMode`).
+- `assets/js/theme.js` sets `data-color-mode="dark"` or `"light"` on `<html>` before the page paints. Dark is the default. The choice is saved on the device (`localStorage`: `ash-family.colorMode`, shared with ASH, the other products and the Design Docs, and `airov.colorMode`), and every link takes it along (`login.html#dark`), so it also stays where storage is not shared or is blocked. A script that opens a page does the same with `AIROV.colorMode.carry(url)`.
 - The tokens above are swapped under that attribute, so existing `bg-*`, `text-*` and `border-*` classes follow the mode on their own.
 - `data-color-mode="dark"` on any element keeps it dark in light mode. Video players use this.
 - For a one-off light-mode tweak, use the `light:` variant, e.g. `light:bg-sea/[0.07]`.
