@@ -195,6 +195,14 @@
     const added = (JSON.parse(localStorage.getItem('airov.faces') || '[]') || []).filter((f) => f?.id && f?.name);
     FACES.splice(0, FACES.length, ...added, ...FACES.filter((f) => !removed.includes(f.id)));
   } catch {}
+  // Registers a person: on top of the list, and kept on this device for the other pages
+  function addFace({ name, note = '', photo = null }) {
+    const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const person = { id: `face-${AIROV.uuid().slice(0, 8)}`, name, note, added: today, seen: 0, photo, mine: true };
+    FACES.unshift(person);
+    try { localStorage.setItem('airov.faces', JSON.stringify([person, ...(JSON.parse(localStorage.getItem('airov.faces') || '[]') || [])])); } catch {}
+    return person;
+  }
 
   /* Data sync between sites (Sync page). Each site runs a sync device; folders are shared between devices.
      Angular: SyncService (status$, folders$, devices$, events$). status: 'synced' | 'syncing' | 'paused' | 'error'. */
@@ -229,5 +237,5 @@
     ],
   };
 
-  window.AIROV = { ...(window.AIROV || {}), STREAMS, PORT_TYPES, CATEGORIES, NODE_TYPES, WORKFLOWS, MODELS, FACES, SYNC };
+  window.AIROV = { ...(window.AIROV || {}), STREAMS, PORT_TYPES, CATEGORIES, NODE_TYPES, WORKFLOWS, MODELS, FACES, addFace, SYNC };
 })();

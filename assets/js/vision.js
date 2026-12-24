@@ -22,7 +22,7 @@
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = AIROV;
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -107,7 +107,12 @@
 
   function markDirty() {
     doc.dirty = true; doc.pubDirty = true; renderSaveState(); renderPublishState(); renderWorkflowList();
-    if (autoRun) { clearTimeout(autoTimer); autoTimer = setTimeout(() => { if (!running) run(); }, 900); }
+    if (autoRun) queueAutoRun();
+  }
+  // Auto-run: a moment after the last change. A change made during a run gets a run of its own after it.
+  function queueAutoRun() {
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(() => { if (running) queueAutoRun(); else if (doc.nodes.length) run({ auto: true }); }, 900);
   }
 
   /* ════════════════════════════════════════════════════════════════════════
@@ -265,7 +270,7 @@
   function renderSaveState() {
     const b = $('[data-save]');
     b.dataset.state = doc.dirty ? 'unsaved' : 'saved';
-    b.dataset.tip = doc.dirty ? 'Click to save (Ctrl+S)' : 'All changes saved';
+    b.dataset.tip = doc.dirty ? `Click to save (${AIROV.shortcut('Ctrl+S')})` : 'All changes saved';
     b.innerHTML = doc.dirty
       ? '<span class="size-2 rounded-full bg-warn" aria-hidden="true"></span>Unsaved'
       : '<svg class="-ml-0.5 size-3.5 text-aqua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Saved';
@@ -354,8 +359,8 @@
       </li>`).join('');
     $('[data-face-list]').innerHTML = FACES.map((f) => `
       <li class="flex items-center gap-3 rounded-xl bg-ice/[0.04] p-3 light:bg-sea/[0.05]">
-        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-sea/30 text-xs font-semibold text-electric">${AIROV.initials(f.name)}</span>
-        <span class="min-w-0 leading-tight"><span class="block truncate text-[13px] font-semibold">${f.name}</span><span class="block truncate text-xs text-ice/50">${f.note}, added ${f.added}</span></span>
+        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-sea/30 text-xs font-semibold text-electric">${esc(AIROV.initials(f.name))}</span>
+        <span class="min-w-0 leading-tight"><span class="block truncate text-[13px] font-semibold">${esc(f.name)}</span><span class="block truncate text-xs text-ice/50">${f.note ? `${esc(f.note)}, added` : 'Added'} ${esc(f.added)}</span></span>
       </li>`).join('');
     $('[data-event-list]').innerHTML = events.map((e) => `
       <li class="rounded-xl bg-ice/[0.04] p-3 light:bg-sea/[0.05]">
@@ -526,9 +531,9 @@
     }
   }
 
-  function log(entry) {
+  function log(target, entry) { // target: the workflow it is about, which may not be the open one any more
     const e = { time: `${AIROV.fmtClock()}.${String(new Date().getMilliseconds()).padStart(3, '0')}`, ...entry };
-    doc.logs.push(e); renderLog(); return e;
+    target.logs.push(e); if (target === doc) renderLog(); return e;
   }
 
   function setRunUI(isRunning) {
@@ -539,7 +544,7 @@
     $$('[data-run]').forEach((b) => { b.classList.toggle('btn-danger', isRunning); b.classList.toggle('btn-primary', !isRunning); });
   }
 
-  async function run() {
+  async function run({ auto = false } = {}) {
     if (running) { running.cancelled = true; return; }
     if (!doc.nodes.length) { AIROV.toast('Add nodes to this workflow before running it.', { tone: 'alert' }); return; }
     const order = topoOrder();
@@ -548,12 +553,14 @@
     const current = doc;
     running = { cancelled: false, doc: current };
     setRunUI(true);
-    if (runPanel.hidden) togglePanel(true);
-    showRunTab('log');
+    if (!auto) { // Auto-run works in the background: the panel and its tab stay as they are
+      if (runPanel.hidden) togglePanel(true);
+      showRunTab('log');
+    }
     current.status = {};
     current.nodes.forEach((n) => paintStatus(n.id));
     const started = performance.now();
-    const head = log({ cat: 'workflow', title: current.name, msg: `Started a run with ${plural(order.length, 'node')}`, status: 'running' });
+    const head = log(current, { cat: 'workflow', title: current.name, msg: `Started a run with ${plural(order.length, 'node')}`, status: 'running' });
     const ctx = {};
 
     for (const n of order) {
@@ -564,20 +571,24 @@
       if (running.cancelled || doc !== current) break;
       current.status[n.id] = 'done'; paintStatus(n.id);
       const t = NODE_TYPES[n.type];
-      log({ cat: t.cat, title: t.title, msg: describe(n, ctx, ms), status: 'done', ms });
+      log(current, { cat: t.cat, title: t.title, msg: describe(n, ctx, ms), status: 'done', ms });
     }
     runningNode = null; if (doc === current) renderEdges();
+    order.forEach((n) => { // the node it was stopped at didn't finish
+      if (current.status[n.id] !== 'running') return;
+      current.status[n.id] = 'idle'; if (doc === current) paintStatus(n.id);
+    });
 
     const total = Math.round(performance.now() - started);
     head.status = 'done';
     if (running.cancelled) {
-      log({ cat: 'workflow', title: current.name, msg: 'Stopped before every node finished', status: 'stopped' });
+      log(current, { cat: 'workflow', title: current.name, msg: 'Stopped before every node finished', status: 'stopped' });
       current.lastRun = `Stopped at ${AIROV.fmtClock().slice(0, 5)}`;
     } else {
       const found = ctx.passed ?? ctx.detections ?? [];
       current.results = found;
-      log({ cat: 'workflow', title: current.name, msg: `Finished in ${AIROV.fmtNumber(total)} ms`, status: 'done', ms: total });
-      if (found.length || ctx.detections) log({ cat: 'outputs', title: 'Results', msg: `Saved ${plural(found.length, 'detection')}`, status: 'done' });
+      log(current, { cat: 'workflow', title: current.name, msg: `Finished in ${AIROV.fmtNumber(total)} ms`, status: 'done', ms: total });
+      if (found.length || ctx.detections) log(current, { cat: 'outputs', title: 'Results', msg: `Saved ${plural(found.length, 'detection')}`, status: 'done' });
       current.lastRun = `Last run ${AIROV.fmtClock().slice(0, 5)}, ${AIROV.fmtNumber(total)} ms`;
       events.unshift({ time: AIROV.fmtClock().slice(0, 5), text: `${current.name} ran: ${plural(found.length, 'detection')}` });
       renderSideLists();
@@ -618,6 +629,7 @@
 
   function openWorkflow(id) {
     if (running) running.cancelled = true;
+    clearTimeout(autoTimer);
     doc = docs.get(id); selection = null;
     renderAll();
     requestAnimationFrame(fit);
@@ -633,6 +645,23 @@
 
   /* ── Pointer gestures on the canvas ──────────────────────────────────── */
   let gesture = null;
+  const touches = new Map(); // fingers on the canvas
+  // Between two fingers: how far apart they are, and the point halfway (canvas px)
+  const pinchState = () => {
+    const [a, b] = [...touches.values()], r = canvas.getBoundingClientRect();
+    return { span: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2 - r.left, y: (a.y + b.y) / 2 - r.top };
+  };
+  // Lets go of what a gesture was doing: a moved node stays where it is, an unfinished connection goes
+  function dropGesture() {
+    const g = gesture; gesture = null;
+    if (!g) return;
+    if (g.kind === 'node' && g.moved) { commit(g.before); markDirty(); }
+    if (g.kind === 'connect') {
+      tempEdge = null;
+      $$('[data-port][data-dir="in"]', nodesEl).forEach((p) => p.classList.remove('scale-125', 'opacity-30'));
+      renderEdges();
+    }
+  }
   const toCanvas = (clientX, clientY) => {
     const r = canvas.getBoundingClientRect();
     return [(clientX - r.left - view.x) / view.k, (clientY - r.top - view.y) / view.k];
@@ -643,6 +672,11 @@
     if (e.target.closest('input')) { const nodeEl = e.target.closest('[data-node]'); if (nodeEl) select({ kind: 'node', id: nodeEl.dataset.node }); return; }
     if (e.target.closest('[data-minimap]')) return;
     if (e.target.closest('[data-canvas-ui]')) return; // floating controls (Save) keep their own clicks
+    if (e.pointerType === 'touch') {
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.size === 2) { dropGesture(); gesture = { kind: 'pinch', ...pinchState() }; canvas.setPointerCapture(e.pointerId); return; }
+      if (touches.size > 2) return;
+    }
     canvas.focus({ preventScroll: true });
     const port = e.target.closest('[data-port][data-dir="out"]');
     const handle = e.target.closest('[data-drag]');
@@ -671,16 +705,25 @@
   });
 
   canvas.addEventListener('pointermove', (e) => {
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (!gesture) return;
-    if (gesture.kind === 'pan') {
+    if (gesture.kind === 'pinch') {
+      // Two fingers: spread to zoom, move together to pan
+      if (touches.size !== 2) return;
+      const now = pinchState();
+      view.x += now.x - gesture.x; view.y += now.y - gesture.y;
+      zoomAt(view.k * (now.span / gesture.span), now.x, now.y);
+      Object.assign(gesture, now);
+    } else if (gesture.kind === 'pan') {
       view.x = gesture.ox + (e.clientX - gesture.sx); view.y = gesture.oy + (e.clientY - gesture.sy);
       gesture.moved ||= Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy) > 3;
       applyView();
     } else if (gesture.kind === 'node') {
       const n = gesture.node;
+      gesture.moved ||= Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy) > 3; // selecting it isn't moving it
+      if (!gesture.moved) return;
       n.x = Math.round(gesture.ox + (e.clientX - gesture.sx) / view.k);
       n.y = Math.round(gesture.oy + (e.clientY - gesture.sy) / view.k);
-      gesture.moved = true;
       gesture.el.style.left = `${n.x}px`; gesture.el.style.top = `${n.y}px`;
       renderEdges(); renderMinimap();
     } else if (gesture.kind === 'connect') {
@@ -690,14 +733,16 @@
     }
   });
 
+  ['pointerup', 'pointercancel'].forEach((type) => window.addEventListener(type, (e) => touches.delete(e.pointerId))); // also when it ends off the canvas
+  // A call or a system gesture can end a touch without a pointerup
+  canvas.addEventListener('pointercancel', (e) => { touches.delete(e.pointerId); dropGesture(); });
   canvas.addEventListener('pointerup', (e) => {
+    touches.delete(e.pointerId);
     if (!gesture) return;
-    const g = gesture; gesture = null;
+    const g = gesture;
+    dropGesture();
     if (g.kind === 'pan' && !g.moved) select(null);
-    if (g.kind === 'node' && g.moved) { commit(g.before); markDirty(); }
     if (g.kind === 'connect') {
-      tempEdge = null;
-      $$('[data-port][data-dir="in"]', nodesEl).forEach((p) => p.classList.remove('scale-125', 'opacity-30'));
       const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-port][data-dir="in"]');
       if (target && target.dataset.nodeId !== g.from.node) {
         if (target.dataset.type !== g.type) {
@@ -725,7 +770,16 @@
   nodesEl.addEventListener('change', (e) => {
     const input = e.target.closest('[data-param]'); if (!input) return;
     const n = doc.nodes.find((x) => x.id === input.closest('[data-node]').dataset.node);
-    n.params[input.dataset.param] = input.type === 'number' ? Number(input.value) : input.value;
+    const key = input.dataset.param;
+    let value = input.value.trim();
+    if (input.type === 'number') { // left empty: the value it had; outside its limits: the nearest one inside
+      value = value === '' || !Number.isFinite(Number(value)) ? n.params[key] : Number(value);
+      if (input.min !== '') value = Math.max(Number(input.min), value);
+      if (input.max !== '') value = Math.min(Number(input.max), value);
+    }
+    input.value = value;
+    if (value === n.params[key]) return;
+    n.params[key] = value;
     commit(input.dataset.before || snapshot()); input.dataset.before = snapshot();
     if (n.type === 'stream-input') renderStream();
     markDirty();
@@ -802,10 +856,11 @@
     $('[data-panel-toggle]').setAttribute('aria-pressed', String(show));
     $('[data-panel-toggle]').setAttribute('aria-label', show ? 'Hide run panel' : 'Show run panel');
     $('[data-panel-toggle]').dataset.tip = show ? 'Hide run panel' : 'Show run panel';
+    if (!show) streamFeed?.stop(); else if (!$('[data-run-view="stream"]').hidden) startStreamFeed();
     requestAnimationFrame(renderMinimap);
   }
 
-  $$('[data-run]').forEach((b) => b.addEventListener('click', run));
+  $$('[data-run]').forEach((b) => b.addEventListener('click', () => run()));
   $('[data-save]').addEventListener('click', save);
   $('[data-publish]').addEventListener('click', () => {
     if (!doc.nodes.length) { AIROV.toast('Add nodes before publishing this workflow.', { tone: 'alert' }); return; }
@@ -826,6 +881,7 @@
   $('[data-auto]').addEventListener('click', (e) => {
     autoRun = e.currentTarget.getAttribute('aria-checked') !== 'true';
     e.currentTarget.setAttribute('aria-checked', String(autoRun));
+    if (!autoRun) clearTimeout(autoTimer);
     AIROV.toast(autoRun ? 'Auto-run is on. The workflow runs after each change.' : 'Auto-run is off.');
   });
   $('[data-panel-toggle]').addEventListener('click', () => togglePanel());
@@ -880,7 +936,7 @@
     d.review = d.review === b.dataset.review ? null : b.dataset.review;
     renderResults();
   });
-  $('[data-run-view="stream"]').addEventListener('click', (e) => { if (e.target.closest('[data-add-stream]')) addNode('stream-input', [40, -160]); });
+  $('[data-run-view="stream"]').addEventListener('click', (e) => { if (e.target.closest('[data-add-stream]')) { addNode('stream-input', [40, -160]); fit(); } });
 
   /* Canvas tools (undo, zoom, fit) sit centred over the canvas rather than the whole toolbar,
      so they stay in the middle of the workspace whether or not the side panels show. */
@@ -911,6 +967,14 @@
   }
   new ResizeObserver(() => { renderMinimap(); alignToolbarActions(); centerCanvasTools(); }).observe(canvas);
   document.fonts?.ready.then(() => { alignToolbarActions(); centerCanvasTools(); });
+
+  // Shortcuts as this computer writes them (⌘ on a Mac)
+  if (AIROV.isMac) {
+    $('[data-undo]').dataset.tip = `Undo (${AIROV.shortcut('Ctrl+Z')})`;
+    $('[data-redo]').dataset.tip = `Redo (${AIROV.shortcut('Ctrl+Shift+Z')})`;
+    $('[data-canvas-hint]').textContent = 'Drag the background to pan. Hold ⌘ and scroll to zoom.';
+    canvas.setAttribute('aria-label', canvas.getAttribute('aria-label').replace('hold Ctrl', 'hold Command'));
+  }
 
   /* ── Start ───────────────────────────────────────────────────────────── */
   renderLibrary();

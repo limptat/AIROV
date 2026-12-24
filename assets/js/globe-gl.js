@@ -9,6 +9,8 @@
 
    render() returns false until the current mode's images have loaded, or if
    WebGL2 isn't available; viewer.js then draws its vector globe instead.
+   Phones and tablets can take the graphics context away while the page is in the
+   background: the vector globe stands in until it is back and set up again.
 
    Images live in assets/vendor/globe/*.js as data URLs, so WebGL can use them
    when the prototype is opened from disk (file://), like land-50m.js.
@@ -119,36 +121,40 @@ void main() {
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
       return s;
     };
-    let program;
-    try {
-      program = gl.createProgram();
+    let U, textures, pending, lost = false;
+    function setUp() {
+      const program = gl.createProgram();
       gl.attachShader(program, shader(gl.VERTEX_SHADER, VERT));
       gl.attachShader(program, shader(gl.FRAGMENT_SHADER, FRAG));
       gl.linkProgram(program);
       if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
-    } catch (err) { console.warn('Photo globe unavailable:', err); return null; }
-
-    gl.useProgram(program);
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const aPos = gl.getAttribLocation(program, 'aPos');
-    gl.enableVertexAttribArray(aPos);
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-    const U = Object.fromEntries(['uColor', 'uWater', 'uRelief', 'uClouds', 'uCenter', 'uRadius', 'uRot', 'uDay']
-      .map((name) => [name, gl.getUniformLocation(program, name)]));
+      gl.useProgram(program);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const aPos = gl.getAttribLocation(program, 'aPos');
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+      U = Object.fromEntries(['uColor', 'uWater', 'uRelief', 'uClouds', 'uCenter', 'uRadius', 'uRot', 'uDay']
+        .map((name) => [name, gl.getUniformLocation(program, name)]));
+      textures = {}; // name -> WebGLTexture once loaded
+      pending = {};
+      lost = false;
+    }
+    try { setUp(); } catch (err) { console.warn('Photo globe unavailable:', err); return null; }
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
+    canvas.addEventListener('webglcontextrestored', () => { try { setUp(); } catch (err) { console.warn('Photo globe unavailable:', err); } });
 
     const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
-    const textures = {}; // name -> WebGLTexture once loaded
-    const pending = {};
 
     function load(name) {
       if (textures[name] || pending[name]) return;
+      const into = textures; // a new context starts a new set: images for the old one are dropped
       pending[name] = (async () => {
         if (!window.AIROV_GLOBE?.[name]) await loadScript(`assets/vendor/globe/earth-${name}.js`);
         const img = new Image();
         img.src = window.AIROV_GLOBE[name];
         await img.decode();
+        if (into !== textures || lost) return;
         const tex = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
@@ -158,7 +164,7 @@ void main() {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-        textures[name] = tex;
+        into[name] = tex;
         delete window.AIROV_GLOBE[name]; // the GPU has it now
       })().catch((err) => console.warn(`Globe image "${name}" failed to load`, err));
     }
@@ -171,7 +177,7 @@ void main() {
 
     // Draw the globe; false while this mode's images are still loading
     function render({ mode, cx, cy, r, rotation }) {
-      if (!ready(mode)) { canvas.style.opacity = '0'; return false; }
+      if (lost || !ready(mode)) { canvas.style.opacity = '0'; return false; }
       const { width: w, height: h } = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const W = Math.max(1, Math.round(w * dpr)), H = Math.max(1, Math.round(h * dpr));
@@ -190,8 +196,7 @@ void main() {
       return true;
     }
 
-    // Start fetching the images for both modes' shared layers straight away
-    return { render, preload: (mode) => ready(mode) };
+    return { render };
   }
 
   window.AIROV = { ...(window.AIROV || {}), createGlobeGL };

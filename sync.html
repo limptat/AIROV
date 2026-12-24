@@ -52,7 +52,7 @@
           <span class="sr-only md:hidden">Account menu</span>
           <svg class="chevron hidden size-4 shrink-0 text-ice/50 transition-transform sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
-        <div id="user-menu" class="menu absolute top-full right-0 z-50 mt-2 w-64" role="menu" aria-label="Account" tabindex="-1" data-user-menu-panel hidden>
+        <div id="user-menu" class="menu absolute top-full right-0 z-50 mt-2 w-64" tabindex="-1" data-user-menu-panel hidden>
           <!-- Name and Role: labels in one column, values lined up beside them -->
           <dl class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 pt-3.5 pb-3">
             <dt class="text-xs text-ice/55">Name</dt>
@@ -65,7 +65,7 @@
             </dd>
           </dl>
           <div class="h-px bg-ice/[0.08]" role="separator"></div>
-          <div class="p-1.5">
+          <div class="p-1.5" role="menu" aria-label="Account">
             <button type="button" role="menuitem" class="menu-item" data-sign-out>
               <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
               Exit
@@ -95,7 +95,7 @@
     </div>
 
     <!-- ▼ app-sync-summary: this device, version, uptime, overall progress.
-         Key figures as filled cards (.stat-strip, .stat) with no shadow, a level below the panels of work: pale cyan with a hairline by day, flat at night.
+         Key figures as filled cards (.stat-strip, .stat) with no shadow or outline, a level below the panels of work.
          Each label carries an icon for what it measures (server, tag, clock, sync), a quiet line icon at the top right. -->
     <dl class="stat-strip mt-8 lg:grid-cols-2 xl:grid-cols-4">
       <div class="stat col-span-2 sm:col-span-1">
@@ -137,7 +137,7 @@
             <h2 id="folders-title" class="panel-title">Shared folders <span class="count ml-1.5" data-folder-count></span></h2>
             <div class="flex shrink-0 items-center gap-2">
               <button type="button" class="btn btn-secondary btn-sm" data-add-folder><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add folder</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-pause-all aria-pressed="false">
+              <button type="button" class="btn btn-secondary btn-sm" data-pause-all>
                 <svg data-pause-icon class="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
                 <svg data-resume-icon hidden class="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg>
                 <span data-pause-label>Pause all</span>
@@ -170,12 +170,10 @@
             <div class="flex items-center justify-between gap-3"><dt class="text-ice/60">Relay</dt><dd data-c="relay"></dd></div>
             <div class="flex items-center justify-between gap-3"><dt class="text-ice/60">Global discovery</dt><dd data-c="global"></dd></div>
             <div class="flex items-center justify-between gap-3"><dt class="text-ice/60">Local discovery</dt><dd data-c="local"></dd></div>
-            <div>
-              <div class="flex items-center justify-between gap-3">
-                <dt class="text-ice/60">Listen addresses</dt>
-                <dd><button type="button" class="tap group inline-flex cursor-pointer items-center gap-1 rounded-md font-mono text-ice outline-offset-2 hover:text-electric focus-visible:outline-2 focus-visible:outline-electric light:hover:text-sea" data-listen-toggle aria-expanded="false" aria-controls="listen-list"><span data-c="listen-count"></span><svg class="size-4 text-ice/45 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></dd>
-              </div>
-              <ul id="listen-list" data-listen-list hidden class="mt-2 space-y-1 rounded-lg bg-abyss/60 p-2.5 font-mono text-xs text-ice/70 light:bg-ice/[0.04]"></ul>
+            <div class="flex flex-wrap items-center justify-between gap-x-3">
+              <dt class="text-ice/60">Listen addresses</dt>
+              <dd><button type="button" class="tap group inline-flex cursor-pointer items-center gap-1 rounded-md font-mono text-ice outline-offset-2 hover:text-electric focus-visible:outline-2 focus-visible:outline-electric light:hover:text-sea" data-listen-toggle aria-expanded="false" aria-controls="listen-list"><span data-c="listen-count"></span><svg class="size-4 text-ice/45 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></dd>
+              <dd id="listen-list" data-listen-panel hidden class="mt-2 w-full min-w-0"><ul data-listen-list class="space-y-1 rounded-lg bg-abyss/60 p-2.5 font-mono text-xs text-ice/70 light:bg-ice/[0.04]"></ul></dd>
             </div>
           </dl>
           <!-- Callout (.callout-warn): filled, no border, the icon in a round badge -->
@@ -199,7 +197,7 @@
               <button type="button" role="tab" class="tab" aria-selected="false" data-event-filter="error">Problems</button>
             </div>
           </div>
-          <ol data-event-list class="scroll-thin max-h-[26rem] overflow-y-auto px-5 py-3" aria-live="polite"></ol>
+          <ol data-event-list tabindex="0" aria-labelledby="events-title" class="scroll-thin max-h-[26rem] overflow-y-auto rounded-b-2xl px-5 py-3 outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-electric" aria-live="polite" aria-relevant="additions"></ol>
         </section>
       </div>
     </div>
@@ -226,7 +224,7 @@
         </fieldset>
       </div>
       <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <button value="cancel" formnovalidate class="btn btn-secondary">Cancel</button>
+        <button type="button" data-dialog-close class="btn btn-secondary">Cancel</button>
         <button value="add" class="btn btn-primary">Add folder</button>
       </div>
     </form>
@@ -249,7 +247,7 @@
         </div>
       </div>
       <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <button value="cancel" formnovalidate class="btn btn-secondary">Cancel</button>
+        <button type="button" data-dialog-close class="btn btn-secondary">Cancel</button>
         <button value="add" class="btn btn-primary">Add device</button>
       </div>
     </form>
