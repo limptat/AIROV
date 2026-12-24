@@ -75,13 +75,16 @@
     setTimeout(() => { window.location.href = AIROV.colorMode.carry(ROUTES[operator.role]); }, 700);
   });
 
+  // Back from the page after it: the browser may show this page as it was left, still saying Entering…
+  window.addEventListener('pageshow', (e) => { if (e.persisted) setSubmitting(false); });
+
   /* ── Sonar contacts on the map ──────────────────────────────────────────
      One contact at a time, a new one every 1.5 s, picked at random (never the
      same one twice in a row). The lead vehicle goes first, with the map sweep.
      Off when the system asks for reduced motion (contacts then show still). */
   const contacts = [...document.querySelectorAll('[data-sonar-contact]')];
   const PING_EVERY = 1500;
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceMotion = AIROV.prefersReducedMotion();
 
   if (contacts.length && !reduceMotion) {
     let last = -1;

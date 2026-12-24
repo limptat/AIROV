@@ -52,7 +52,7 @@
           <span class="sr-only md:hidden">Account menu</span>
           <svg class="chevron hidden size-4 shrink-0 text-ice/50 transition-transform sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
-        <div id="user-menu" class="menu absolute top-full right-0 z-50 mt-2 w-64" role="menu" aria-label="Account" tabindex="-1" data-user-menu-panel hidden>
+        <div id="user-menu" class="menu absolute top-full right-0 z-50 mt-2 w-64" tabindex="-1" data-user-menu-panel hidden>
           <!-- Name and Role: labels in one column, values lined up beside them -->
           <dl class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 pt-3.5 pb-3">
             <dt class="text-xs text-ice/55">Name</dt>
@@ -65,7 +65,7 @@
             </dd>
           </dl>
           <div class="h-px bg-ice/[0.08]" role="separator"></div>
-          <div class="p-1.5">
+          <div class="p-1.5" role="menu" aria-label="Account">
             <button type="button" role="menuitem" class="menu-item" data-sign-out>
               <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
               Exit
@@ -192,7 +192,7 @@
         </div>
       </div>
 
-      <p class="pointer-events-none absolute bottom-4 left-4 hidden text-xs text-ice/40 xl:block">Drag the background to pan. Hold Ctrl and scroll to zoom.</p>
+      <p data-canvas-hint class="pointer-events-none absolute bottom-4 left-4 hidden text-xs text-ice/40 xl:block">Drag the background to pan. Hold Ctrl and scroll to zoom.</p>
 
       <!-- Minimap -->
       <div class="absolute right-4 bottom-4 hidden h-32 w-52 overflow-hidden rounded-xl border border-ice/10 bg-trench/90 shadow-xl sm:[@media(min-height:36rem)]:[&.minimap-on]:block">

@@ -341,7 +341,7 @@
   .stat > dt { @apply flex items-center justify-between gap-3 text-[13px] font-medium text-ice/60 light:text-ice/70; }
   .stat > dt > svg { @apply shrink-0 overflow-visible text-ice/45 light:text-ice/50; stroke-width: 1.75; }
   .stat-value { @apply mt-2 text-[2rem] leading-none font-semibold tracking-[-0.01em] truncate text-electric tabular-nums [font-stretch:112%] light:text-signature; }
-  .stat-note { @apply mt-2 text-xs text-ice/55; }
+  .stat-note { @apply mt-2 text-xs text-ice/55 light:text-ice/72; }
   .stat[data-tone="alert"] { @apply bg-alert/[0.12] light:bg-alert/[0.08]; }
   .stat[data-tone="alert"] .stat-value, .stat[data-tone="alert"] > dt > svg { @apply text-alert; }
   .stat[data-tone="alert"] .stat-note { @apply text-ice/70; }
@@ -368,10 +368,10 @@
 
   /* Page heading: the title, then one sentence on what the page is for, a step smaller and quieter than panel titles. */
   .page-title { @apply text-[1.75rem] leading-tight font-semibold tracking-[-0.01em] [font-stretch:112%]; }
-  .page-lede { @apply mt-2 max-w-2xl text-[15px] leading-relaxed text-pretty text-ice/60; }
+  .page-lede { @apply mt-2 max-w-2xl text-[15px] leading-relaxed text-pretty text-ice/60 light:text-ice/72; }
 
   /* Small helpers */
-  .eyebrow-stat { @apply text-xs text-ice/50 light:text-ice/65; }
+  .eyebrow-stat { @apply text-xs text-ice/50 light:text-ice/70; }
   /* Behind the Fleet globe. Dark: two layers of stars that drift a little as the globe turns
      (viewer.js sets --sky-x / --sky-y). Light: a dot grid that fades toward the edges. */
   .globe-backdrop {

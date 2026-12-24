@@ -17,6 +17,7 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const reduced = AIROV.prefersReducedMotion();
+  const { esc } = AIROV;
 
   const since = (ts) => { const m = Math.floor((Date.now() - ts) / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 
@@ -76,6 +77,7 @@
   let flight = null; // active rotate-to animation
   let dpr = 1;
   let lastFrame = 0;
+  let changed = false; // something moved: the loop draws on the next frame, however many events came in before it
 
   // Globe colours per colour mode (canvas can't read CSS tokens, so they're listed here)
   const GLOBE = {
@@ -685,13 +687,12 @@
     // Ease the globe left beside the panel (or back) when the first card opens or the last one closes
     const want = selected.length ? 1 : 0;
     const easing = compareT !== want;
+    const dt = Math.min(64, now - (lastTick || now));
     if (easing) {
-      const dt = Math.min(64, now - (lastTick || now));
       compareT = reduced ? want : compareT + (want - compareT) * (1 - Math.exp(-dt / 110));
       if (Math.abs(want - compareT) < 0.002) compareT = want;
     }
     // AIS vessels drift along their lanes
-    const dt = Math.min(64, now - (lastTick || now));
     if (layerOn.ais && !reduced) MAP.vessels.forEach((v) => { v.t += v.speed * dt; });
     if (layerOn.flights && !reduced) MAP.flights.forEach((f) => { f.t += f.speed * dt; });
     lastTick = now;
@@ -701,22 +702,23 @@
       if (flight.zoom) zoom = flight.zoom(d3.easeCubicInOut(t));
       if (t >= 1) flight = null;
     } else if (autoRotate) {
-      rotation[0] += 0.04;
+      rotation[0] += 0.0024 * dt; // 2.4° a second, on any screen
     }
     // Full rate while moving, ~30 fps when only the live pulses animate
-    if (flight || autoRotate || easing || now - lastFrame > 32) { draw(now); lastFrame = now; }
+    if (changed || flight || autoRotate || easing || now - lastFrame > 32) { changed = false; draw(now); lastFrame = now; }
     requestAnimationFrame(loop);
   }
 
+  // Turns the globe to `target` (a rotation), the short way round however far it has turned by itself
+  function turnTo(target, { zoomTo, duration = 900 } = {}) {
+    const from = [...rotation];
+    const to = [from[0] + ((((target[0] - from[0] + 180) % 360) + 360) % 360) - 180, target[1], 0];
+    if (reduced) { rotation = to; if (zoomTo) zoom = zoomTo; changed = true; return; }
+    flight = { start: performance.now(), duration, interp: d3.interpolate(from, to), zoom: zoomTo ? d3.interpolate(zoom, zoomTo) : null };
+  }
   function flyTo(place, { zoomTo } = {}) {
     autoRotate = false;
-    const target = [-place.lon, -Math.max(-50, Math.min(50, place.lat)), 0];
-    // Take the short way round
-    const from = [...rotation];
-    while (target[0] - from[0] > 180) target[0] -= 360;
-    while (from[0] - target[0] > 180) target[0] += 360;
-    if (reduced) { rotation = target; if (zoomTo) zoom = zoomTo; draw(); return; }
-    flight = { start: performance.now(), duration: zoomTo ? 1400 : 900, interp: d3.interpolate(from, target), zoom: zoomTo ? d3.interpolate(zoom, zoomTo) : null };
+    turnTo([-place.lon, -clamp(place.lat, -50, 50), 0], { zoomTo, duration: zoomTo ? 1400 : 900 });
   }
 
   function streamAt(clientX, clientY) {
@@ -742,21 +744,45 @@
     const wide = Boolean(s.text);
     tooltip.classList.toggle('whitespace-nowrap', !wide);
     tooltip.classList.toggle('w-64', wide);
-    if (wide) tooltip.innerHTML = `<span class="block font-mono text-[11px] text-warn">${s.id}</span><span class="mt-0.5 block leading-snug font-normal">${s.text}</span>`;
-    else tooltip.textContent = s.lines ? `${s.name} · seabed mosaic` : s.name;
+    // Written only when it is about something else: this runs on every frame
+    if (tooltip.dataset.about !== s.id) {
+      tooltip.dataset.about = s.id;
+      if (wide) tooltip.innerHTML = `<span class="block font-mono text-[11px] text-warn">${s.id}</span><span class="mt-0.5 block leading-snug font-normal">${s.text}</span>`;
+      else tooltip.textContent = s.lines ? `${s.name} · seabed mosaic` : s.name;
+    }
     tooltip.style.left = `${x / dpr}px`;
     tooltip.style.top = `${y / dpr - 22}px`;
   }
 
   d3.select(canvas).call(
     d3.drag()
+      .clickDistance(4) // a click with an unsteady hand is still a click
       .on('start', () => { autoRotate = false; flight = null; })
       .on('drag', (event) => {
+        if (pinch) return; // two fingers zoom
         const k = 70 / (projection.scale() / dpr);
         rotation = [rotation[0] + event.dx * k, Math.max(-75, Math.min(75, rotation[1] - event.dy * k)), 0];
-        draw();
+        changed = true;
       }),
   );
+
+  // Two fingers on a touch screen: pinch to zoom
+  const touches = new Map();
+  let pinch = null; // { span, zoom } when the second finger came down
+  const span = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) pinch = { span: Math.max(1, span()), zoom };
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && touches.size === 2) setZoom(pinch.zoom * (span() / pinch.span));
+  });
+  ['pointerup', 'pointercancel'].forEach((type) => window.addEventListener(type, (e) => {
+    if (touches.delete(e.pointerId) && touches.size < 2) pinch = null;
+  }));
 
   // A mosaic under the pointer: inside its footprint, or near its marker when it is too small to see
   function mosaicAt(clientX, clientY) {
@@ -801,15 +827,17 @@
   canvas.addEventListener('pointerleave', () => { hoverId = null; hoverMosaic = null; hoverWarning = null; highlightList(); });
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    setZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
+    // By how far it scrolled, so a trackpad zooms as evenly as a mouse wheel; a pinch on a trackpad comes with ctrlKey
+    const dy = e.deltaY * (e.deltaMode === 1 ? 33 : 1);
+    if (dy) setZoom(zoom * Math.exp(-(e.ctrlKey ? clamp(dy, -20, 20) * 0.01 : clamp(dy, -120, 120) * 0.0012)));
   }, { passive: false });
 
   const MAX_ZOOM = 5; // past this the globe imagery turns soft
-  function setZoom(value) { flight = null; zoom = Math.max(0.7, Math.min(MAX_ZOOM, value)); draw(); }
+  function setZoom(value) { flight = null; zoom = clamp(value, 0.7, MAX_ZOOM); changed = true; }
   $$('[data-zoom]').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.zoom === 'in') setZoom(zoom * 1.25);
     if (b.dataset.zoom === 'out') setZoom(zoom / 1.25);
-    if (b.dataset.zoom === 'reset') flight = { start: performance.now(), duration: 900, interp: d3.interpolate([...rotation], HOME), zoom: d3.interpolate(zoom, 1) };
+    if (b.dataset.zoom === 'reset') turnTo(HOME, { zoomTo: 1 });
   }));
 
   const resized = new ResizeObserver(() => { measureInsets(); draw(); });
@@ -1091,7 +1119,7 @@
     set('name', s.name); set('region', `${s.field}, ${s.region}`);
     set('pilot', s.pilot); set('field', s.field); set('id', s.id);
     set('coords', AIROV.fmtCoord(s.lat, s.lon));
-    watchDialog.showModal();
+    AIROV.openDialog(watchDialog);
     watchFeed = AIROV.createFeed(watchCanvas, { seed: s.id, scene: s.scene }).start();
     updateWatch();
     watchTimer = setInterval(updateWatch, 1000);
@@ -1207,7 +1235,13 @@
   }
   layersToggle.addEventListener('click', (e) => openLayers(layersPanel.hidden, { focus: e.detail === 0 }));
   $('[data-layers-close]').addEventListener('click', () => { openLayers(false); layersToggle.focus(); });
-  layersPanel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); openLayers(false); layersToggle.focus(); } });
+  // Esc closes the panel from anywhere on the page, unless a dialog or a menu is open: then it closes that
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || layersPanel.hidden || document.querySelector('dialog[open]')) return;
+    const inside = layersPanel.contains(document.activeElement);
+    openLayers(false);
+    if (inside) layersToggle.focus();
+  });
 
   layersBody.addEventListener('click', (e) => {
     const locate = e.target.closest('[data-mosaic-locate]');
@@ -1259,7 +1293,7 @@
     set('file', m.file); set('size', m.size);
     set('scale', `${Math.round(96 * m.res)} m`);
     set('coords', AIROV.fmtCoord(m.lat, m.lon));
-    mosaicDialog.showModal();
+    AIROV.openDialog(mosaicDialog);
     // Prototype: three side-scan swaths stand in for the mosaic; flagged targets get boxes (T1, T2 …)
     requestAnimationFrame(() => {
       const r = AIROV.rng(m.id);
@@ -1284,7 +1318,7 @@
   const fdToggle = $('[data-fd-toggle]');
   const fdStatus = $('[data-fd-status]');
   const fdList = $('[data-fd-list]');
-  const faces = [...AIROV.FACES];
+  const faces = AIROV.FACES; // the same list as on the Faces page
   const detections = [];
   let scanTimer = 0;
 
@@ -1297,9 +1331,9 @@
       : (detections.length ? 'Detection is off. Earlier matches are below.' : 'Turn on detection to start scanning.');
     fdList.innerHTML = detections.map((d) => `
       <li class="flex items-center gap-3 rounded-lg border border-ice/[0.07] bg-abyss/50 p-2.5">
-        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-sea/30 text-xs font-semibold text-electric">${AIROV.initials(d.name)}</span>
+        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-sea/30 text-xs font-semibold text-electric">${esc(AIROV.initials(d.name))}</span>
         <span class="min-w-0 flex-1 leading-tight">
-          <span class="block truncate text-sm font-semibold">${d.name}</span>
+          <span class="block truncate text-sm font-semibold">${esc(d.name)}</span>
           <span class="block truncate text-xs text-ice/55">${d.stream.name}</span>
           <span class="block text-xs text-ice/45">${Math.round(d.confidence * 100)}% match at ${d.time}</span>
         </span>
@@ -1346,14 +1380,24 @@
   $('[data-fd-register]').addEventListener('click', () => {
     regForm.reset(); regError.hidden = true;
     regForm.elements.name.removeAttribute('aria-invalid');
-    $('[data-photo-label]').textContent = 'Choose a clear, front-facing photo';
-    regDialog.showModal();
+    setPhoto(null);
+    AIROV.openDialog(regDialog);
   });
-  photo.addEventListener('change', () => {
-    $('[data-photo-label]').textContent = photo.files[0]?.name || 'Choose a clear, front-facing photo';
-  });
+  let photoUrl = null; // the chosen photo, cropped for the registry
+  function setPhoto(file) {
+    photoUrl = null;
+    $('[data-photo-label]').textContent = file?.name || 'Choose a clear, front-facing photo';
+    if (!file) return;
+    const img = new Image();
+    const done = (url) => { URL.revokeObjectURL(img.src); if (photo.files[0] === file) photoUrl = url; return url; };
+    const failed = () => { AIROV.toast('That photo couldn\'t be opened. Choose a JPG or PNG.', { tone: 'alert' }); if (photo.files[0] === file) { photo.value = ''; setPhoto(null); } };
+    img.onload = () => { if (!done(AIROV.thumbnail(img))) failed(); };
+    img.onerror = () => { done(null); failed(); };
+    img.src = URL.createObjectURL(file);
+  }
+  photo.addEventListener('change', () => setPhoto(photo.files[0]));
+  regForm.elements.name.addEventListener('input', () => { regError.hidden = true; regForm.elements.name.removeAttribute('aria-invalid'); });
   regForm.addEventListener('submit', (e) => {
-    if (e.submitter?.value !== 'register') return;
     const name = regForm.elements.name.value.trim();
     if (!name) {
       e.preventDefault();
@@ -1362,7 +1406,7 @@
       regForm.elements.name.focus();
       return;
     }
-    faces.push({ name, note: regForm.elements.note.value.trim(), added: 'Today' });
+    AIROV.addFace({ name, note: regForm.elements.note.value.trim(), photo: photoUrl });
     renderFaces();
     AIROV.toast(`${name} registered. Detection now looks for them on every live stream.`, { tone: 'success' });
   });

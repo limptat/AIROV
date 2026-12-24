@@ -143,7 +143,7 @@
 
   /* ── Events ──────────────────────────────────────────────────────────── */
   $('[data-start]').addEventListener('click', start);
-  $('[data-end]').addEventListener('click', () => endDialog.showModal());
+  $('[data-end]').addEventListener('click', () => AIROV.openDialog(endDialog));
   endDialog.addEventListener('close', () => { if (endDialog.returnValue === 'end') end(); });
 
   revealBtn.addEventListener('click', () => { revealed = !revealed; render(); });

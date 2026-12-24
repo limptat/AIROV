@@ -17,13 +17,12 @@
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const { esc, thumbnail } = AIROV;
   const STORE = 'airov.faces', REMOVED = 'airov.faces.removed';
   const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || '[]') || []; } catch { return []; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
   let faces = AIROV.FACES.filter((f) => !read(REMOVED).includes(f.id));
-  const today = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
   /* ── Capture: one frame, several states ──────────────────────────────── */
   const frame = $('[data-frame]');
@@ -33,6 +32,7 @@
   const preview = $('[data-photo-preview]');
   let source = 'camera';
   let stream = null;
+  let cameraAsk = 0; // counts requests for the camera, so an answer that comes too late is dropped
   let photo = null; // { url, face: true | false | null (checking) }
   let checkTimer = 0;
 
@@ -41,17 +41,22 @@
     $$('[data-when]', frame).forEach((el) => { el.hidden = el.dataset.when !== state; });
   }
 
-  function stopCamera() { stream?.getTracks().forEach((t) => t.stop()); stream = null; video.srcObject = null; }
+  function stopCamera() { cameraAsk++; stream?.getTracks().forEach((t) => t.stop()); stream = null; video.srcObject = null; }
 
   async function startCamera() {
-    clearPhoto();
+    stopCamera(); clearPhoto();
+    const ask = cameraAsk;
     if (!navigator.mediaDevices?.getUserMedia) return cameraError('This browser can\'t use a camera here. Open the page over HTTPS, or upload a photo.');
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 } }, audio: false });
+      const opened = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 } }, audio: false });
+      // Left for the Upload tab (or the page) while the browser was still asking: turn the camera off again
+      if (ask !== cameraAsk) { opened.getTracks().forEach((t) => t.stop()); return; }
+      stream = opened;
       video.srcObject = stream;
       setState('camera-on');
       $('[data-capture]').focus();
     } catch (err) {
+      if (ask !== cameraAsk) return;
       const reason = {
         NotAllowedError: 'Camera access is blocked. Allow it in your browser\'s site settings, then try again.',
         NotFoundError: 'No camera was found on this device.',
@@ -61,18 +66,6 @@
     }
   }
   function cameraError(text) { stopCamera(); $('[data-camera-error]').textContent = text; setState('camera-error'); }
-
-  // Square, centred crop at 192 px: enough for the registry, small enough to keep on the device
-  function thumbnail(img, mirror = false) {
-    const c = document.createElement('canvas');
-    const w = img.videoWidth || img.naturalWidth, h = img.videoHeight || img.naturalHeight;
-    const side = Math.min(w, h);
-    c.width = c.height = 192;
-    const g = c.getContext('2d');
-    if (mirror) { g.translate(192, 0); g.scale(-1, 1); }
-    g.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 192, 192);
-    return c.toDataURL('image/jpeg', 0.82);
-  }
 
   function showPhoto(url, { hasFace, retakeLabel }) {
     photo = { url, face: null };
@@ -129,7 +122,8 @@
   $('[data-stop-camera]').addEventListener('click', () => { stopCamera(); setState('camera-off'); });
   $('[data-use-upload]').addEventListener('click', () => { useSource('upload'); $('#tab-upload').focus(); });
   $('[data-capture]').addEventListener('click', () => {
-    const url = thumbnail(video, true);
+    const url = thumbnail(video, { mirror: true });
+    if (!url) return; // the camera hasn't sent its first picture yet
     stopCamera();
     showPhoto(url, { hasFace: true, retakeLabel: 'Retake' });
   });
@@ -140,8 +134,14 @@
     if (!/^image\//.test(file.type)) { AIROV.toast('That file isn\'t a photo. Choose a JPG or PNG.', { tone: 'alert' }); return; }
     const hasFace = !(file.type === 'image/svg+xml' || /logo|icon|symbol|screen ?shot|screen_?recording/i.test(file.name));
     const img = new Image();
-    img.onload = () => { showPhoto(thumbnail(img), { hasFace, retakeLabel: 'Replace' }); URL.revokeObjectURL(img.src); };
-    img.onerror = () => AIROV.toast('That photo couldn\'t be opened. Try another one.', { tone: 'alert' });
+    const failed = () => AIROV.toast('That photo couldn\'t be opened. Try another one.', { tone: 'alert' });
+    img.onload = () => {
+      const url = thumbnail(img);
+      URL.revokeObjectURL(img.src);
+      if (source !== 'upload') return; // back on the Camera tab by now
+      if (url) showPhoto(url, { hasFace, retakeLabel: 'Replace' }); else failed();
+    };
+    img.onerror = () => { URL.revokeObjectURL(img.src); failed(); };
     img.src = URL.createObjectURL(file);
   }
   fileInput.addEventListener('change', () => { takeFile(fileInput.files[0]); fileInput.value = ''; });
@@ -151,17 +151,22 @@
   drop.addEventListener('drop', (e) => { e.preventDefault(); takeFile(e.dataTransfer.files[0]); });
   // Dropping a photo anywhere on the capture panel works too, from either tab
   frame.addEventListener('dragover', (e) => e.preventDefault());
-  frame.addEventListener('drop', (e) => { if (frame.dataset.state !== 'drop') { e.preventDefault(); source = 'upload'; useSource('upload'); takeFile(e.dataTransfer.files[0]); } });
+  frame.addEventListener('drop', (e) => { if (frame.dataset.state !== 'drop') { e.preventDefault(); useSource('upload'); takeFile(e.dataTransfer.files[0]); } });
 
   /* ── Register ────────────────────────────────────────────────────────── */
   const form = $('[data-register-form]');
   const nameError = $('[data-name-error]');
   const photoError = $('[data-photo-error]');
+  const showNameError = (on) => {
+    nameError.hidden = !on;
+    on ? form.elements.name.setAttribute('aria-invalid', 'true') : form.elements.name.removeAttribute('aria-invalid');
+  };
+  // Once shown, the message goes as soon as there is a name
+  form.elements.name.addEventListener('input', () => { if (form.elements.name.value.trim()) showNameError(false); });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = form.elements.name.value.trim();
-    nameError.hidden = Boolean(name);
-    form.elements.name.toggleAttribute('aria-invalid', !name);
+    showNameError(!name);
     let problem = '';
     if (!photo) problem = source === 'camera' ? 'Take a photo first: start the camera, then capture.' : 'Add a photo first.';
     else if (photo.face === null) problem = 'Wait a moment while the photo is checked.';
@@ -170,9 +175,8 @@
     if (!name) { form.elements.name.focus(); return; }
     if (problem) return;
 
-    const person = { id: `face-${AIROV.uuid().slice(0, 8)}`, name, note: form.elements.note.value.trim(), added: today(), seen: 0, photo: photo.url, mine: true };
+    const person = AIROV.addFace({ name, note: form.elements.note.value.trim(), photo: photo.url });
     faces.unshift(person);
-    write(STORE, [person, ...read(STORE)]);
     AIROV.toast(`${name} registered. Face detection now looks for them on every live stream.`, { tone: 'success' });
     form.reset(); clearPhoto(); setState(source === 'camera' ? 'camera-off' : 'drop');
     renderFaces({ flash: person.id });
@@ -213,17 +217,19 @@
     if (!b) return;
     removing = faces.find((f) => f.id === b.dataset.remove);
     $('[data-remove-name]').textContent = removing.name;
-    removeDialog.showModal();
+    AIROV.openDialog(removeDialog);
   });
   removeDialog.addEventListener('close', () => {
     if (removeDialog.returnValue !== 'remove' || !removing) return;
-    const gone = removing; removing = null;
+    const gone = removing, at = $$('[data-remove]', grid).findIndex((b) => b.dataset.remove === gone.id); removing = null;
     faces = faces.filter((f) => f.id !== gone.id);
     if (gone.mine) write(STORE, read(STORE).filter((f) => f.id !== gone.id));
     else write(REMOVED, [...new Set([...read(REMOVED), gone.id])]);
     AIROV.toast(`${gone.name} removed. Face detection no longer looks for them.`);
     renderFaces();
-    search.focus();
+    // Focus stays in the list: on the next person, or the last one left, else on the search
+    const left = $$('[data-remove]', grid);
+    (left[at] || left.at(-1) || search).focus();
   });
 
   window.addEventListener('pagehide', stopCamera);

@@ -20,14 +20,13 @@
   S.device.started = AIROV.SYNC.device.started;
   const now = Date.now();
   S.events.forEach((e) => { e.at = now - e.ago * 60_000; });
-  let pausedAll = false;
   let eventFilter = 'all';
 
   const fmtGB = (gb) => (gb >= 100 ? `${AIROV.fmtNumber(Math.round(gb))} GB` : gb >= 1 ? `${gb.toFixed(1)} GB` : `${Math.max(1, Math.round(gb * 1024))} MB`);
   const fmtRate = (mb) => (mb >= 1 ? `${mb.toFixed(1)} MB/s` : `${Math.round(mb * 1024)} KB/s`);
   const fmtUptime = (ms) => { const m = Math.floor(ms / 60000); const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60); return d ? `${d}d ${h}h` : `${h}h ${m % 60}m`; };
   const fmtAgo = (ts) => { const m = Math.round((Date.now() - ts) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`; };
-  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const { esc, morph } = AIROV;
 
   /* ── Summary ─────────────────────────────────────────────────────────── */
   $('[data-s="device-name"]').textContent = S.device.name;
@@ -69,12 +68,12 @@
   function renderFolders() {
     $('[data-folder-count]').textContent = S.folders.length;
     $('[data-folders-empty]').hidden = S.folders.length > 0;
-    folderList.innerHTML = S.folders.map((f) => {
+    morph(folderList, S.folders.map((f) => {
       const st = STATUS[f.status];
       const busy = f.status === 'syncing';
       const tone = f.status === 'synced' ? 'done' : f.status === 'error' ? 'alert' : f.status === 'paused' ? 'warn' : '';
       return `
-      <li class="flex items-start gap-4 px-5 py-4" data-folder="${f.id}">
+      <li class="flex items-start gap-4 px-5 py-4" data-key="${f.id}">
         <span class="mt-0.5 grid size-10 shrink-0 place-items-center rounded-xl bg-sea/15 text-electric light:bg-sea/10 light:text-sea">${ICON.folder}</span>
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -92,7 +91,7 @@
         </div>
         ${f.status === 'synced' ? '<span class="size-8 shrink-0" aria-hidden="true"></span>' : `<button type="button" class="btn btn-ghost btn-sm btn-icon shrink-0" data-folder-toggle="${f.id}" aria-label="${f.status === 'paused' ? 'Resume' : 'Pause'} ${esc(f.label)}" data-tip="${f.status === 'paused' ? 'Resume' : 'Pause'}">${f.status === 'paused' ? ICON.play : ICON.pause}</button>`}
       </li>`;
-    }).join('');
+    }).join(''));
   }
   folderList.addEventListener('click', (e) => {
     const b = e.target.closest('[data-folder-toggle]');
@@ -103,7 +102,6 @@
     f.rate = resume ? 8 + Math.random() * 20 : 0;
     addEvent('folder', 'StateChanged', `${f.label} ${resume ? 'resumed' : 'paused'}`);
     renderAll();
-    $(`[data-folder-toggle="${f.id}"]`)?.focus();
   });
 
   /* ── Devices ─────────────────────────────────────────────────────────── */
@@ -115,11 +113,11 @@
   };
   function renderDevices() {
     $('[data-device-count]').textContent = S.devices.length;
-    $('[data-device-list]').innerHTML = S.devices.map((d) => {
+    morph($('[data-device-list]'), S.devices.map((d) => {
       const st = DEVICE[d.status];
       const moving = d.status === 'syncing' || d.status === 'online';
       return `
-      <li class="flex items-center gap-4 px-5 py-3.5">
+      <li class="flex items-center gap-4 px-5 py-3.5" data-key="${esc(d.id)}">
         <span class="relative size-2.5 shrink-0 rounded-full ${st.dot}" aria-hidden="true"></span>
         <div class="min-w-0 flex-1">
           <p class="flex flex-wrap items-baseline gap-x-2"><span class="truncate font-semibold">${esc(d.name)}</span><span class="truncate text-[13px] text-ice/55">${esc(d.site)}</span></p>
@@ -128,7 +126,7 @@
         ${moving ? `<span class="hidden shrink-0 gap-3 font-mono text-xs text-ice/60 sm:flex"><span class="inline-flex items-center gap-1" aria-label="Receiving ${fmtRate(d.down)}">${ICON.down}${fmtRate(d.down)}</span><span class="inline-flex items-center gap-1" aria-label="Sending ${fmtRate(d.up)}">${ICON.up}${fmtRate(d.up)}</span></span>` : ''}
         <span class="pill ${st.pill} h-6 shrink-0 px-2.5 text-xs">${st.label}</span>
       </li>`;
-    }).join('');
+    }).join(''));
   }
 
   /* ── Connectivity ────────────────────────────────────────────────────── */
@@ -142,27 +140,29 @@
   $('[data-listen-toggle]').addEventListener('click', (e) => {
     const open = e.currentTarget.getAttribute('aria-expanded') !== 'true';
     e.currentTarget.setAttribute('aria-expanded', String(open));
-    $('[data-listen-list]').hidden = !open;
+    $('[data-listen-panel]').hidden = !open;
   });
 
   /* ── Events ──────────────────────────────────────────────────────────── */
   const EVENT_TONE = { device: 'bg-electric light:bg-sea', folder: 'bg-aqua light:bg-[#00A08E]', system: 'bg-ice/35', error: 'bg-alert' };
+  let eventSeq = S.events.length;
+  S.events.forEach((e, i) => { e.id = `event-${i}`; });
   function addEvent(kind, type, text) {
-    S.events.unshift({ kind, type, text, at: Date.now() });
+    S.events.unshift({ id: `event-${eventSeq++}`, kind, type, text, at: Date.now() });
     S.events.length = Math.min(S.events.length, 60);
     renderEvents();
   }
   function renderEvents() {
     const shown = S.events.filter((e) => eventFilter === 'all' || e.kind === eventFilter);
-    $('[data-event-list]').innerHTML = shown.length ? shown.map((e) => `
-      <li class="relative flex gap-3 py-2.5 pl-1">
+    morph($('[data-event-list]'), shown.length ? shown.map((e) => `
+      <li class="relative flex gap-3 py-2.5 pl-1" data-key="${e.id}">
         <span class="mt-1.5 size-2 shrink-0 rounded-full ${EVENT_TONE[e.kind]}" aria-hidden="true"></span>
         <div class="min-w-0 flex-1">
           <p class="text-sm leading-snug ${e.kind === 'error' ? 'text-alert' : ''}">${esc(e.text)}</p>
           <p class="mt-0.5 flex gap-2 text-xs text-ice/45"><span>${fmtAgo(e.at)}</span><span class="truncate font-mono">${esc(e.type)}</span></p>
         </div>
       </li>`).join('')
-      : `<li class="py-8 text-center text-sm text-ice/50">${eventFilter === 'error' ? 'No problems. Everything is syncing as it should.' : 'Nothing here yet.'}</li>`;
+      : `<li class="py-8 text-center text-sm text-ice/50">${eventFilter === 'error' ? 'No problems. Everything is syncing as it should.' : 'Nothing here yet.'}</li>`);
   }
   $$('[data-event-filter]').forEach((tab) => tab.addEventListener('click', () => {
     eventFilter = tab.dataset.eventFilter;
@@ -170,50 +170,55 @@
     renderEvents();
   }));
 
-  /* ── Pause all ───────────────────────────────────────────────────────── */
+  /* ── Pause all / Resume all ──────────────────────────────────────────────
+     Follows the folders: while any is syncing it pauses them; once all that can move are paused it resumes them;
+     with everything up to date there is nothing to pause, so it is greyed out. */
   const pauseAll = $('[data-pause-all]');
-  let resumeTo = {};
+  const someFolder = (status) => S.folders.some((f) => f.status === status);
+  function renderPauseAll() {
+    const resume = !someFolder('syncing') && someFolder('paused');
+    pauseAll.disabled = !someFolder('syncing') && !resume;
+    $('[data-pause-label]').textContent = resume ? 'Resume all' : 'Pause all';
+    $('[data-pause-icon]').toggleAttribute('hidden', resume); $('[data-resume-icon]').toggleAttribute('hidden', !resume);
+  }
   pauseAll.addEventListener('click', () => {
-    pausedAll = !pausedAll;
-    if (pausedAll) {
-      resumeTo = {};
-      S.folders.forEach((f) => { if (f.status === 'syncing') { resumeTo[f.id] = true; f.status = 'paused'; f.rate = 0; } });
-    } else {
-      S.folders.forEach((f) => { if (resumeTo[f.id] || (f.status === 'paused' && f.progress < 100)) { f.status = 'syncing'; f.rate = 6 + Math.random() * 24; } });
-    }
-    pauseAll.setAttribute('aria-pressed', String(pausedAll));
-    $('[data-pause-label]').textContent = pausedAll ? 'Resume all' : 'Pause all';
-    $('[data-pause-icon]').hidden = pausedAll; $('[data-resume-icon]').hidden = !pausedAll;
-    addEvent('system', 'StateChanged', pausedAll ? 'All folders paused on this device' : 'All folders resumed');
-    AIROV.toast(pausedAll ? 'Sync paused. Nothing is sent or received until you resume.' : 'Sync resumed.', { tone: pausedAll ? 'info' : 'success' });
+    const pause = someFolder('syncing');
+    S.folders.forEach((f) => {
+      if (pause && f.status === 'syncing') { f.status = 'paused'; f.rate = 0; }
+      if (!pause && f.status === 'paused') { f.status = 'syncing'; f.rate = 6 + Math.random() * 24; }
+    });
+    addEvent('system', 'StateChanged', pause ? 'All folders paused on this device' : 'All folders resumed');
+    AIROV.toast(pause ? 'Sync paused. Nothing is sent or received until you resume.' : 'Sync resumed.', { tone: pause ? 'info' : 'success' });
     renderAll();
   });
+
+  // A field's message, shown and hidden together with its red outline. `on` can also be the message itself.
+  function fieldError(input, message, on) {
+    message.hidden = !on;
+    if (typeof on === 'string') message.textContent = on;
+    on ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid');
+    if (on) input.focus();
+  }
 
   /* ── Add folder ──────────────────────────────────────────────────────── */
   const folderDialog = $('[data-folder-dialog]');
   const folderForm = $('[data-folder-form]');
+  const folderError = (on) => fieldError(folderForm.elements.label, $('[data-folder-error]'), on);
+  folderForm.elements.label.addEventListener('input', () => folderError(false));
   $('[data-add-folder]').addEventListener('click', () => {
     folderForm.reset();
-    $('[data-folder-error]').hidden = true;
-    folderForm.elements.label.removeAttribute('aria-invalid');
+    folderError(false);
     $('[data-folder-devices]').innerHTML = S.devices.map((d, i) => `
       <label class="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-ice/[0.04]">
         <input type="checkbox" name="device" value="${i}" ${d.status !== 'offline' ? 'checked' : ''} class="size-4 accent-sea" />
         <span class="min-w-0 flex-1 truncate">${esc(d.name)}</span>
         <span class="text-xs text-ice/45">${DEVICE[d.status].label}</span>
       </label>`).join('');
-    folderDialog.showModal();
+    AIROV.openDialog(folderDialog);
   });
   folderForm.addEventListener('submit', (e) => {
-    if (e.submitter?.value !== 'add') return;
     const label = folderForm.elements.label.value.trim();
-    if (!label) {
-      e.preventDefault();
-      $('[data-folder-error]').hidden = false;
-      folderForm.elements.label.setAttribute('aria-invalid', 'true');
-      folderForm.elements.label.focus();
-      return;
-    }
+    if (!label) { e.preventDefault(); folderError(true); return; }
     const devices = $$('input[name="device"]:checked', folderForm).length;
     const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'folder';
     S.folders.unshift({ id: `${slug}-${Date.now()}`, label, path: folderForm.elements.path.value.trim() || `/data/airov/${slug}`, devices, sizeGB: 1.6 + Math.random() * 6, status: devices ? 'syncing' : 'synced', progress: devices ? 0 : 100, rate: devices ? 18 : 0 });
@@ -226,24 +231,22 @@
   const deviceDialog = $('[data-device-dialog]');
   const deviceForm = $('[data-device-form]');
   const ID_PATTERN = /^[A-Z2-7]{7}(-[A-Z2-7]{7}){7}$/;
+  const deviceError = (on) => fieldError(deviceForm.elements.id, $('[data-device-error]'), on);
+  deviceForm.elements.id.addEventListener('input', () => deviceError(false));
+  // The ID field is two rows tall so a whole ID fits, but it is one value: Enter adds the device, as in any other field
+  deviceForm.elements.id.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); deviceForm.requestSubmit(); } });
   $('[data-add-device]').addEventListener('click', () => {
     deviceForm.reset();
-    $('[data-device-error]').hidden = true;
-    deviceForm.elements.id.removeAttribute('aria-invalid');
-    deviceDialog.showModal();
+    deviceError(false);
+    AIROV.openDialog(deviceDialog);
   });
   deviceForm.addEventListener('submit', (e) => {
-    if (e.submitter?.value !== 'add') return;
     const id = deviceForm.elements.id.value.trim().toUpperCase().replace(/\s+/g, '');
-    if (!ID_PATTERN.test(id)) {
-      e.preventDefault();
-      $('[data-device-error]').hidden = false;
-      deviceForm.elements.id.setAttribute('aria-invalid', 'true');
-      deviceForm.elements.id.focus();
-      return;
-    }
+    if (!ID_PATTERN.test(id)) { e.preventDefault(); deviceError('That doesn\'t look like a device ID: it\'s 8 groups of 7 letters and digits, separated by dashes.'); return; }
+    const short = `${id.slice(0, 7)}-…-${id.slice(-4)}`;
+    if (S.devices.some((d) => d.id === short)) { e.preventDefault(); deviceError('This device is already on the list.'); return; }
     const name = deviceForm.elements.name.value.trim() || `Device ${id.slice(0, 7)}`;
-    S.devices.push({ id: `${id.slice(0, 7)}-…-${id.slice(-4)}`, name, site: 'New device', link: '—', status: 'waiting', down: 0, up: 0, lastSeen: 'never' });
+    S.devices.push({ id: short, name, site: 'New device', link: '—', status: 'waiting', down: 0, up: 0, lastSeen: 'never' });
     addEvent('device', 'DeviceAdded', `${name} added. Waiting for it to add this device`);
     AIROV.toast(`${name} added. Add this device on its Sync page to connect them.`, { tone: 'success' });
     renderAll();
@@ -262,11 +265,19 @@
     });
     S.devices.forEach((d) => {
       if (d.status === 'syncing') d.down = Math.max(1, d.down + (Math.random() - 0.5) * 5);
-      if (d.status === 'syncing' && !S.folders.some((f) => f.status === 'syncing')) { d.status = 'online'; d.down = 0; }
     });
     renderAll();
   }
-  function renderAll() { renderSummary(); renderFolders(); renderDevices(); renderEvents(); }
+  // The devices that send files are Syncing while a folder is, and just Online once all are paused or up to date
+  const senders = S.devices.filter((d) => d.status === 'syncing');
+  function settleDevices() {
+    const moving = someFolder('syncing');
+    senders.forEach((d) => {
+      if (moving === (d.status === 'syncing')) return;
+      d.status = moving ? 'syncing' : 'online'; d.down = moving ? 8 + Math.random() * 24 : 0;
+    });
+  }
+  function renderAll() { settleDevices(); renderSummary(); renderFolders(); renderPauseAll(); renderDevices(); renderEvents(); }
 
   renderAll();
   setInterval(tick, 1000);

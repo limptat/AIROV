@@ -6,7 +6,10 @@
      initShell    → <app-header> component inputs (page, operator)
      initUserMenu → <app-user-menu>: CDK Menu (cdkMenuTriggerFor + cdkMenu / cdkMenuItem)
      initMenu     → the same menu behaviour for any other menu button (e.g. the Vision workflow type)
+     initTabs     → CDK / ARIA tabs: arrow keys between tabs, set up for every role="tablist"
+     openDialog   → CDK Dialog (or a <dialog> with showModal)
      toast       → ToastService + <app-toast-outlet>
+     morph        → nothing: Angular's @for … track does it
      copy         → ClipboardService / cdk Clipboard
      rng / hash   → only needed for mock data; drop with a real API
    ────────────────────────────────────────────────────────────────────────── */
@@ -26,6 +29,9 @@
   };
   // Older builds could remember the operator on this device for 14 days; drop it.
   try { localStorage.removeItem(KEY); } catch {}
+
+  // Text typed by people, made safe to put in HTML
+  const esc = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function initials(name = '') {
     const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -63,12 +69,16 @@
       el.classList.toggle('pill-idle', !live);
       el.querySelector('[data-fleet-count]').textContent = live ? `${live} live` : 'No active streams';
       el.querySelector('.live-dot').hidden = !live;
-      el.setAttribute('aria-label', live ? `${live} vehicles streaming now. Open the Fleet viewer` : 'No active streams. Open the Fleet viewer');
-      if (page === 'viewer') { el.removeAttribute('href'); el.removeAttribute('data-tip'); el.classList.remove('hover:border-aqua/60'); }
+      // The name starts with the words on the pill, so voice control finds it by what it says
+      const text = live ? `${live} live: vehicles streaming now` : 'No active streams';
+      if (page === 'viewer') { // already here: just a label, not a link
+        el.removeAttribute('href'); el.removeAttribute('data-tip'); el.classList.remove('hover:border-aqua/60');
+      } else el.setAttribute('aria-label', `${text}. Open the Fleet viewer`);
     });
 
-    document.querySelectorAll('[data-user-menu]').forEach(initUserMenu);
+    document.querySelectorAll('[data-user-menu]').forEach((el) => initUserMenu(el));
     initStrips();
+    document.querySelectorAll('[role="tablist"]').forEach(initTabs);
 
     document.querySelectorAll('[data-sign-out]').forEach((button) => {
       button.addEventListener('click', () => { session.clear(); window.location.href = AIROV.colorMode.carry('login.html'); });
@@ -100,11 +110,40 @@
     });
   }
 
+  /* ── Tabs (role="tablist") ────────────────────────────────────────────────
+     ← → Home End move to another tab and open it; Tab goes on to what the tab shows. */
+  function initTabs(list) {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    const roving = () => tabs.forEach((t) => { t.tabIndex = t.getAttribute('aria-selected') === 'true' ? 0 : -1; });
+    roving();
+    new MutationObserver(roving).observe(list, { subtree: true, attributeFilter: ['aria-selected'] });
+    list.addEventListener('keydown', (e) => {
+      const i = tabs.indexOf(document.activeElement);
+      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (i < 0 || to === undefined) return;
+      e.preventDefault();
+      const tab = tabs[(to + tabs.length) % tabs.length];
+      tab.click(); tab.focus();
+    });
+  }
+
+  /* ── Dialogs ─────────────────────────────────────────────────────────────
+     Opens a <dialog> with no answer in it, so closing it with Esc never repeats the last one.
+     A button with data-dialog-close closes the dialog it is in and does nothing else (Cancel in a form:
+     it isn't a submit button, so Enter in a field presses the form's main button). */
+  function openDialog(dialog) {
+    if (dialog.open) return;
+    dialog.returnValue = '';
+    dialog.showModal();
+  }
+  document.addEventListener('click', (e) => { e.target.closest?.('[data-dialog-close]')?.closest('dialog')?.close(''); });
+
   // Same icons as the role picker on the login page
   const ROLE_ICON = {
     pilot: '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>',
     surveyor: '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>',
-    'model-owner': '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="8" height="8" x="8" y="8" rx="1"/><path d="M7 2v2M12 2v2M17 2v2M7 20v2M12 20v2M17 20v2M2 7h2M2 12h2M2 17h2M20 7h2M20 12h2M20 17h2"/></svg>',    viewer: '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>',
+    'model-owner': '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="8" height="8" x="8" y="8" rx="1"/><path d="M7 2v2M12 2v2M17 2v2M7 20v2M12 20v2M17 20v2M2 7h2M2 12h2M2 17h2M20 7h2M20 12h2M20 17h2"/></svg>',
+    viewer: '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>',
   };
 
   /* ── Menus (menu button pattern) ─────────────────────────────────────────
@@ -158,6 +197,52 @@
     root.addEventListener('focusout', (e) => { if (e.relatedTarget && !root.contains(e.relatedTarget)) close(); });
     return { open, close };
   }
+
+  /* ── Lists that keep changing ────────────────────────────────────────────
+     morph(el, html) brings what is inside el in line with new HTML, touching only what differs. What stays keeps its
+     keyboard focus, hover, text selection and transitions, and a press that spans an update still counts as a click.
+     Give the items of a list a data-key, so one added on top doesn't rewrite the rest.
+     Angular: @for (item of items; track item.id) does this. */
+  function morph(el, html) {
+    const next = document.createElement('template');
+    next.innerHTML = html;
+    morphChildren(el, next.content);
+  }
+  function morphChildren(from, to) {
+    const keyOf = (node) => node.dataset?.key;
+    const keys = new Set([...to.children].map(keyOf).filter(Boolean));
+    const keyed = new Map();
+    [...from.children].forEach((node) => { const key = keyOf(node); if (key) keys.has(key) ? keyed.set(key, node) : node.remove(); });
+    let at = from.firstChild;
+    [...to.childNodes].forEach((want) => {
+      const key = keyOf(want);
+      const have = key ? keyed.get(key) : at;
+      if (!have || have.nodeName !== want.nodeName || (!key && keyOf(have))) { from.insertBefore(want, at); return; }
+      if (have === at) at = at.nextSibling; else from.insertBefore(have, at);
+      if (want.nodeType !== Node.ELEMENT_NODE) { if (have.nodeValue !== want.nodeValue) have.nodeValue = want.nodeValue; return; }
+      [...have.attributes].forEach(({ name }) => { if (!want.hasAttribute(name)) have.removeAttribute(name); });
+      [...want.attributes].forEach(({ name, value }) => { if (have.getAttribute(name) !== value) have.setAttribute(name, value); });
+      morphChildren(have, want);
+    });
+    while (at) { const next = at.nextSibling; at.remove(); at = next; }
+  }
+
+  /* ── Photos ──────────────────────────────────────────────────────────────
+     Square, centred crop at 192 px: enough for the face registry, small enough to keep on the device.
+     Null when there is no picture yet, or the image has no size. */
+  function thumbnail(img, { mirror = false } = {}) {
+    const w = img.videoWidth || img.naturalWidth, h = img.videoHeight || img.naturalHeight, side = Math.min(w, h);
+    if (!side) return null;
+    const c = Object.assign(document.createElement('canvas'), { width: 192, height: 192 });
+    const g = c.getContext('2d');
+    if (mirror) { g.translate(192, 0); g.scale(-1, 1); }
+    g.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 192, 192);
+    return c.toDataURL('image/jpeg', 0.82);
+  }
+
+  /* ── Shortcuts ── written the way this computer shows them: Ctrl+S, or ⌘S on a Mac */
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const shortcut = (keys) => (isMac ? keys.replace('Shift+', '⇧').replace('Ctrl+', '⌘').replace(/^⌘⇧/, '⇧⌘') : keys);
 
   /* ── Toasts ──────────────────────────────────────────────────────────── */
   const TOAST_ICON = {
@@ -256,7 +341,7 @@
 
   window.AIROV = {
     ...(window.AIROV || {}),
-    ROLE_LABEL, session, initials, initShell, initMenu: initUserMenu, initStrips, toast, copy,
+    ROLE_LABEL, session, initials, esc, initShell, initMenu: initUserMenu, initStrips, initTabs, openDialog, morph, thumbnail, isMac, shortcut, toast, copy,
     fmtDuration, fmtClock, fmtCoord, fmtNumber, uuid, hash, rng, prefersReducedMotion,
   };
 })();

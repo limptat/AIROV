@@ -26,7 +26,8 @@ You don't need a server, internet access or a build step.
 - In the Fleet viewer, open **Layers** (bottom left), turn on AIS vessels and Earthquakes, then press **Locate** beside a seabed mosaic, or **View** to open it.
 - In the Fleet viewer, turn on **Wind** and **Sea state**, then select *Clair ROV-1* (West of Shetland): its card's *On site* row is **Over limit** (4.1 m waves). *Johan Sverdrup ROV-2* is over too, and the stream list flags both.
 - Turn on **Navigational warnings** and hover a warning triangle near Sabah to read the notice. Turn on **Comms satellites** and **Air traffic**, then drag the globe: satellites stay visible past its edge.
-- On the Sync page, pause a folder, then resume it; or try **Add device** with a made-up ID to see the check.
+- On the Sync page, pause a folder, then resume it; or try **Add device** with a made-up ID to see the check. *Pause all* follows the folders: it reads *Resume all* once everything that was moving is paused, and is greyed out when there is nothing to pause.
+- On a phone or tablet, pinch to zoom the Fleet globe and the Vision canvas.
 - On the Faces page, upload a photo. A file named like a logo or icon (or any SVG) shows the "No face found" state.
 - In Vision, drag from an output port to an input port. Ports only connect when they carry the same data type (the port colours show the type).
 
@@ -144,7 +145,7 @@ NASA Visible Earth (Earth at Night, Blue Marble, plus water, terrain and cloud m
 
 ## Sync page
 
-- The page heading says what Sync does and, beside it, how this site is linked: *Cloud-relayed* (warn pill; its tooltip says why) or direct. **Pause all** pauses every transfer and becomes *Resume all*.
+- The page heading says what Sync does and, beside it, how this site is linked: *Cloud-relayed* (warn pill; its tooltip says why) or direct. **Pause all**, beside *Add folder*, pauses every transfer and becomes *Resume all*. It follows the folders, also when they are paused or resumed one by one.
 - Four key figures as flat, filled cards (`stat-strip`, `stat`), each with an icon for what it measures: this device (name and ID with Copy), version, uptime and overall sync (percent, what's left, and a `progress` bar that turns aqua at 100%).
 - Shared folders: each row has its state (pill), path, a progress bar (Sea/Electric while syncing, aqua when up to date, warn when paused), size, how many devices share it and the current speed. Pause and Resume sit at the end of the row; a folder that is up to date has nothing to pause. **Add folder** asks for a name, a path and which devices to share with.
 - Devices: status dot, name and site, short device ID, link (Relay, Direct · QUIC), speeds in and out, and a status pill. **Add device** checks the ID's format (8 groups of 7 letters and digits) and adds it as *Waiting* until the other site adds this one.
@@ -156,6 +157,7 @@ NASA Visible Earth (Earth at Night, Blue Marble, plus water, terrain and cloud m
 - Two tabs pick the photo source. **Camera**: *Start camera* asks the browser for the camera, shows it mirrored with an oval face guide, and *Capture* takes a still (*Retake* starts again). If the camera can't open, the reason shows (blocked, none found, in use) with *Try again* and *Upload a photo instead*. **Upload photo**: a drop zone (drag a photo onto it, or choose one); *Replace* swaps it.
 - Each photo is checked for a face before it can be registered: *Checking the photo for a face…*, then *Face found* (aqua) or *No face found in this photo* (warn). The first photo on each visit loads the face model first (*Loading the face model (first photo only)…*), as the real app does.
 - Name is required; Role or note is optional. Register shows what's missing next to the field, or above the button for the photo.
+- A person can be registered here or from the Fleet viewer (*Face detection* → *Register a face*): both add to the same list (`AIROV.addFace` in `data.js`).
 - The registry lists everyone (photo or initials, role, date added, and how often they were seen this week), with search. Remove asks first.
 - The Fleet viewer's Face detection panel links here (*Manage registered faces*), and so does Vision's Faces tab (*Manage faces*).
 
@@ -204,6 +206,17 @@ Checked in the three browser engines, Chromium (Chrome, Edge, Samsung Internet),
 - **Rows that don't fit** (`strip`): the header links scroll sideways on narrow screens. `initStrips` in `app.js` brings the current item into view and fades the edge that hides more.
 - **Vision**: *Fit* always shows the whole workflow, down to a phone; the minimap hides when the window is too short for it.
 - Each page's `format-detection` meta tag stops phones turning IDs and coordinates into phone links.
+- **Zoom**: the Fleet globe and the Vision canvas zoom with a mouse wheel, a trackpad (by how far it scrolls, so it stays smooth) and a pinch on a touch screen.
+- **Shortcuts** are written the way the computer shows them: *Ctrl+S*, or *⌘S* on a Mac (`AIROV.shortcut`).
+- **If the browser takes the graphics context away** (a phone that was in the background), the plain vector globe stands in until the photo globe is back.
+
+## Shared behaviour (`app.js`)
+
+- **Lists that change every second** (Sync) are updated in place with `AIROV.morph`, never rebuilt: a press, the keyboard focus, a tooltip and selected text all survive an update, and progress bars move smoothly. Each item has a `data-key`.
+- **Dialogs** open with `AIROV.openDialog`. In a dialog with fields, *Cancel* is a plain button (`type="button" data-dialog-close`), so Enter in a field presses the main button. In a question (*End this session?*), Esc always means no.
+- **Tabs** (`role="tablist"`): ← → Home End move between them; Tab goes on to what the tab shows.
+- **A field's message** goes as soon as you start to correct it.
+- **Text people type** (names, notes, folders) is made safe with `AIROV.esc` before it goes into the page.
 
 ## Moving to Angular
 
