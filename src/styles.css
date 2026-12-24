@@ -199,10 +199,10 @@
 
   /* Status pills */
   .pill { @apply inline-flex h-7 items-center gap-2 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap; }
-  .pill-live { @apply border-aqua/30 bg-aqua/10 text-aqua; }
+  .pill-live { @apply border-aqua/30 bg-aqua/10 text-aqua light:text-[color-mix(in_oklab,var(--color-aqua)_80%,var(--color-ice))]; }
   .pill-idle { @apply border-ice/12 bg-ice/[0.04] text-ice/70 light:text-ice/80; }
-  .pill-warn { @apply border-warn/30 bg-warn/10 text-warn; }
-  .pill-alert { @apply border-alert/30 bg-alert/10 text-alert; }
+  .pill-warn { @apply border-warn/30 bg-warn/10 text-warn light:text-[color-mix(in_oklab,var(--color-warn)_88%,var(--color-ice))]; }
+  .pill-alert { @apply border-alert/30 bg-alert/10 text-alert light:text-[color-mix(in_oklab,var(--color-alert)_88%,var(--color-ice))]; }
 
   /* Live dot with beacon ring */
   .live-dot { @apply relative inline-block size-2 shrink-0 rounded-full bg-current; }
@@ -246,7 +246,7 @@
   .toggle[aria-checked="true"] .toggle-knob { @apply left-[calc(100%-19px)] bg-white; }
   .toggle-on, .toggle-off { @apply min-w-[1.1rem] text-center; } /* same width for "On" and "Off" */
   .toggle .toggle-on, .toggle[aria-checked="true"] .toggle-off { @apply hidden; }
-  .toggle[aria-checked="true"] .toggle-on { @apply inline-block; }
+  .toggle[aria-checked="true"] .toggle-on { @apply inline-block light:text-white; }
 
   /* Compact switch (role="switch") for a list of settings, such as Map layers: a 32 × 18 track with no text inside.
      The row's own text names it (aria-labelledby). On is Sea Blue, like a ticked checkbox; .toggle (aqua) is for
@@ -452,6 +452,11 @@
   :where([data-color-mode="light"]) [class~="text-ice/60"]:not(:where([data-color-mode="dark"] *)) { color: color-mix(in oklab, var(--color-ice) 72%, transparent); }
   :where([data-color-mode="light"]) [class~="text-ice/65"]:not(:where([data-color-mode="dark"] *)) { color: color-mix(in oklab, var(--color-ice) 75%, transparent); }
   :where([data-color-mode="light"]) [class~="text-ice/70"]:not(:where([data-color-mode="dark"] *)) { color: color-mix(in oklab, var(--color-ice) 78%, transparent); }
+
+  /* Light mode: status words a little deeper, so small ones keep 4.5:1 on tinted panels and selected rows as well as on white. */
+  :where([data-color-mode="light"]) [class~="text-aqua"]:not(:where([data-color-mode="dark"] *)) { color: color-mix(in oklab, var(--color-aqua) 80%, var(--color-ice)); }
+  :where([data-color-mode="light"]) [class~="text-warn"]:not(:where([data-color-mode="dark"] *)) { color: color-mix(in oklab, var(--color-warn) 88%, var(--color-ice)); }
+  :where([data-color-mode="light"]) [class~="text-alert"]:not(:where([data-color-mode="dark"] *)) { color: color-mix(in oklab, var(--color-alert) 88%, var(--color-ice)); }
 }
 
 /* Callout icon: a round badge in its own tone. Unlayered, so it wins over the icon's margin and colour utilities. */
