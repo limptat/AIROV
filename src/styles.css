@@ -247,7 +247,7 @@
     @apply relative inline-flex h-6 shrink-0 cursor-pointer items-center rounded-full border border-ice/15 bg-ice/10 pr-2.5 pl-[25px] text-[11px] font-medium whitespace-nowrap text-ice/70
            transition-[padding,background-color,border-color,color] outline-offset-2 focus-visible:outline-2 focus-visible:outline-electric
            aria-checked:border-aqua/50 aria-checked:bg-aqua/80 aria-checked:pr-[25px] aria-checked:pl-2.5 aria-checked:text-abyss
-           light:border-ice/20 light:bg-ice/15 light:aria-checked:border-aqua light:aria-checked:bg-aqua;
+           light:border-ice/20 light:bg-ice/15 light:aria-checked:border-aqua light:aria-checked:bg-aqua light:aria-checked:text-white;
   }
   .toggle-knob {
     @apply pointer-events-none absolute top-[3px] left-[3px] size-4 rounded-full bg-ice shadow transition-[left,background-color]

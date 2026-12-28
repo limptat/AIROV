@@ -74,7 +74,7 @@
 
   /* ── Rendering ───────────────────────────────────────────────────────── */
   const dot = '<span class="live-dot"></span>';
-  const maskKey = (key) => `${key.slice(0, 12)}${'•'.repeat(8)}${key.slice(-4)}`;
+  const mask = (value, first = 12) => (revealed ? value : `${value.slice(0, first)}${'•'.repeat(8)}${value.slice(-4)}`);
 
   function render() {
     idleView.hidden = Boolean(session);
@@ -84,9 +84,10 @@
 
     const { state } = session;
     $('[data-value="rtmp"]').textContent = RTMP_URL;
-    $('[data-value="key"]').textContent = revealed ? session.key : maskKey(session.key);
-    $('[data-value="session"]').textContent = session.id;
-    $('[data-value="stream"]').textContent = session.key;
+    // The session ID and the stream name hold the key, so they are hidden and shown with it
+    $('[data-value="key"]').textContent = mask(session.key);
+    $('[data-value="session"]').textContent = mask(session.id, 8);
+    $('[data-value="stream"]').textContent = mask(session.key);
     $('[data-started]').textContent = `Started at ${AIROV.fmtClock(new Date(session.started)).slice(0, 5)}`;
     // eye = show, crossed-out eye = hide (SVGs have no .hidden property, so set the attribute)
     revealBtn.querySelector('[data-eye]').toggleAttribute('hidden', revealed);
