@@ -864,7 +864,7 @@
             <span class="flex items-center gap-2">
               <span class="live-dot text-aqua" aria-hidden="true"></span>
               <span class="truncate text-sm font-semibold">${s.name}</span>
-              ${s.site.status === 'ok' ? '' : `<span class="flex shrink-0 items-center gap-1 text-xs font-medium ${SITE_STATUS[s.site.status].text}" title="${LIMITS_NOTE}">${WARN_ICON}${SITE_STATUS[s.site.status].label}</span>`}
+              ${s.site.status === 'ok' ? '' : `<span class="flex shrink-0 items-center gap-1 text-xs font-medium ${SITE_STATUS[s.site.status].text}" data-note="${LIMITS_NOTE}">${WARN_ICON}${SITE_STATUS[s.site.status].label}</span>`}
             </span>
             <span class="mt-0.5 flex gap-2 pl-4 text-[13px] text-ice/55"><span class="truncate">${s.region}</span><span class="shrink-0 font-mono text-ice/45">${AIROV.fmtNumber(s.depth)} m</span></span>
             <span class="mt-0.5 block truncate pl-4 font-mono text-[11px] text-ice/35">${s.id.slice(0, 12)}</span>
@@ -920,7 +920,8 @@
       countBadge.hidden = on.size < 2;
       countBadge.textContent = on.size;
       chip.toggleAttribute('data-active', on.size > 0);
-      chip.setAttribute('aria-label', on.size ? `${name}: ${f.options.filter((o) => on.has(o.id)).map((o) => o.label).join(', ')}` : name);
+      // The name starts with the words on the chip ("Depth 2"), so voice control finds it by what it says
+      chip.setAttribute('aria-label', on.size ? `${name}${on.size > 1 ? ` ${on.size}` : ''}: ${f.options.filter((o) => on.has(o.id)).map((o) => o.label).join(', ')}` : name);
       // How many streams each option would leave, given the search and the other filters
       const base = STREAMS.filter((s) => matches(s, key));
       panel.innerHTML = f.options.map((o) => {
@@ -989,21 +990,22 @@
     set('name', s.name); set('region', `${s.field}, ${s.region}`);
     set('depth', `${AIROV.fmtNumber(s.depth)} m`); set('pilot', s.pilot);
     set('uptime', since(s.started));
-    // Long names and regions are cut short to keep the cards one width; the full text shows on hover
-    $('[data-c="name"]', c).title = s.name;
-    $('[data-c="region"]', c).title = `${s.field}, ${s.region}`;
+    // Long names and regions are cut short to keep the cards one width; the full text shows on hover (data-note-cut)
+    Object.assign($('[data-c="name"]', c).dataset, { note: s.name, noteCut: '' });
+    Object.assign($('[data-c="region"]', c).dataset, { note: `${s.field}, ${s.region}`, noteCut: '' });
     $('[data-c-close]', c).setAttribute('aria-label', `Close ${s.name}`);
     const site = s.site, st = SITE_STATUS[site.status];
+    const note = (k, text) => { const el = $(`[data-c="${k}"]`, c); el.dataset.note = text; el.setAttribute('aria-description', text); };
     set('wind', `${Math.round(site.wind)} kn ${compass(site.from)}`);
     set('waves', `${site.waves.toFixed(1)} m`);
     set('current', `${site.current.toFixed(1)} kn`);
     const pill = $('[data-c="site-status"]', c);
-    pill.textContent = st.label; pill.classList.add(st.pill); pill.title = LIMITS_NOTE;
+    pill.textContent = st.label; pill.classList.add(st.pill); note('site-status', LIMITS_NOTE);
     // The value that sets the status takes its colour (the others stay neutral)
     if (st.text) $(`[data-c="${site.worst}"]`, c).classList.add(st.text);
-    $('[data-c="wind"]', c).title = `From the ${compass(site.from)} at ${Math.round(site.wind)} knots`;
-    $('[data-c="waves"]', c).title = 'Significant wave height';
-    $('[data-c="current"]', c).title = `Setting ${compass(site.toward)}`;
+    note('wind', `From the ${compass(site.from)} at ${Math.round(site.wind)} knots`);
+    note('waves', 'Significant wave height');
+    note('current', `Setting ${compass(site.toward)}`);
     return c;
   }
 
@@ -1018,11 +1020,11 @@
     measureInsets();
   }
 
-  // Bring a card into view in the panel (it scrolls when the cards don't all fit)
+  // Bring a card into view in the panel (it scrolls when the cards don't all fit). One taller than the panel shows from its top.
   function revealCard(c) {
     const r = c.getBoundingClientRect(); const box = compareScroll.getBoundingClientRect();
     const pad = parseFloat(getComputedStyle(compareScroll).paddingBottom) || 0;
-    const dy = r.top < box.top ? r.top - box.top - 8 : r.bottom > box.bottom - pad ? r.bottom - box.bottom + pad : 0;
+    const dy = r.top < box.top ? r.top - box.top - 8 : r.bottom > box.bottom - pad ? Math.min(r.bottom - box.bottom + pad, r.top - box.top - 8) : 0;
     if (dy) compareScroll.scrollBy({ top: dy, behavior: reduced ? 'auto' : 'smooth' });
   }
 
@@ -1155,7 +1157,7 @@
       ${MOSAICS.map((m) => `
         <div class="flex items-center gap-1.5 rounded-lg py-1.5 pr-1 pl-2 transition-colors hover:bg-ice/[0.04]" data-mosaic-row="${m.id}">
           <span class="min-w-0 flex-1 leading-tight">
-            <span class="block truncate text-[13px] font-medium" title="${m.name}">${m.name}</span>
+            <span class="block truncate text-[13px] font-medium" data-note="${m.name}" data-note-cut>${m.name}</span>
             <span class="mt-0.5 block truncate font-mono text-[11px] text-ice/50">${m.lines} lines · ${m.res} m/px</span>
           </span>
           <button type="button" class="btn btn-ghost btn-sm btn-icon" data-mosaic-locate="${m.id}" aria-label="Locate ${m.name} on the globe" data-tip="Locate">${LOCATE_ICON}</button>
@@ -1331,7 +1333,7 @@
       : (detections.length ? 'Detection is off. Earlier matches are below.' : 'Turn on detection to start scanning.');
     fdList.innerHTML = detections.map((d) => `
       <li class="flex items-center gap-3 rounded-lg border border-ice/[0.07] bg-abyss/50 p-2.5">
-        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-sea/30 text-xs font-semibold text-electric">${esc(AIROV.initials(d.name))}</span>
+        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-sea/30 text-xs font-semibold text-electric light:bg-sea/10 light:text-signature">${esc(AIROV.initials(d.name))}</span>
         <span class="min-w-0 flex-1 leading-tight">
           <span class="block truncate text-sm font-semibold">${esc(d.name)}</span>
           <span class="block truncate text-xs text-ice/55">${d.stream.name}</span>

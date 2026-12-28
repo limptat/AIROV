@@ -78,11 +78,12 @@
   </header>
   <!-- ▲ app-header -->
 
-  <main class="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px]">
+  <main class="grid min-h-0 flex-1 grid-cols-1 sideways:grid-cols-[minmax(0,1fr)_18rem] sideways:items-start lg:grid-cols-[minmax(0,1fr)_380px]">
 
     <!-- ▼ app-fleet-globe -->
-    <!-- Below lg the globe sticks under the header while the stream list scrolls beneath it -->
-    <section data-globe-section class="globe-backdrop group/globe relative z-10 h-[62vh] min-h-[420px] overflow-hidden max-lg:sticky max-lg:top-16 lg:h-auto lg:min-h-0" aria-labelledby="fleet-title">
+    <!-- Below lg the globe sticks under the header while the stream list scrolls beneath it. On a phone held on its side
+         (sideways) there is no room for both, so the list scrolls beside it. -->
+    <section data-globe-section class="globe-backdrop group/globe relative z-10 h-[62vh] overflow-hidden max-lg:sticky max-lg:top-16 sideways:h-[calc(100dvh-4rem)] lg:h-auto lg:min-h-0" aria-labelledby="fleet-title">
       <!-- Light mode only: soft, natural clouds drifting slowly behind the globe, in two layers (styles in src/styles.css, .globe-clouds). -->
       <div class="globe-clouds" aria-hidden="true"><div class="globe-clouds-far"></div><div class="globe-clouds-near"></div></div>
       <canvas data-globe-gl class="pointer-events-none absolute inset-0 size-full" aria-hidden="true"></canvas>
@@ -123,7 +124,7 @@
            Angular: <app-map-layers [(layers)] [mosaics] (locate) (view)>; layer rows are a CDK-free list of switches. -->
       <div data-layers class="absolute bottom-4 left-4 z-30 lg:bottom-6 lg:left-6">
         <div id="layers-panel" data-layers-panel hidden role="region" aria-labelledby="layers-title"
-             class="absolute bottom-full left-0 mb-2 flex max-h-[calc(max(62vh,420px)-5rem)] w-[min(20rem,calc(100vw-2rem))] flex-col rounded-2xl border border-ice/10 bg-abyss/85 shadow-2xl shadow-shade/40 backdrop-blur-md transition-[opacity,translate] duration-200 starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none lg:max-h-[calc(100dvh-11rem)] light:border-ice/12 light:bg-trench/95">
+             class="absolute bottom-full left-0 mb-2 flex max-h-[calc(62vh-5rem)] w-[min(20rem,calc(100vw-2rem))] sideways:max-h-[calc(100dvh-8.5rem)] sideways:w-[min(20rem,calc(100vw-20rem))] flex-col rounded-2xl border border-ice/10 bg-abyss/85 shadow-2xl shadow-shade/40 backdrop-blur-md transition-[opacity,translate] duration-200 starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none lg:max-h-[calc(100dvh-11rem)] light:border-ice/12 light:bg-trench/95">
           <div class="flex shrink-0 items-center justify-between gap-3 border-b border-ice/[0.07] py-3 pr-2 pl-4 light:border-ice/10">
             <div class="flex items-center gap-2.5">
               <h2 id="layers-title" class="panel-title">Map layers</h2>
@@ -212,7 +213,7 @@
 
     <!-- ▼ Sidebar: one flush, full-height side panel like the Vision run panel (no inset cards); sections are divided by a rule.
          From lg the streams header (title + search) and Face detection stay put; only the stream list scrolls. -->
-    <aside class="flex min-h-0 flex-col border-t border-ice/[0.07] bg-trench/40 lg:overflow-hidden lg:border-t-0 lg:border-l">
+    <aside class="flex min-h-0 flex-col border-t border-ice/[0.07] bg-trench/40 sideways:min-h-full sideways:border-t-0 sideways:border-l lg:overflow-hidden lg:border-t-0 lg:border-l">
 
       <!-- ▼ app-stream-list -->
       <section class="flex min-h-0 flex-col lg:flex-1" aria-labelledby="streams-title">
@@ -234,21 +235,21 @@
         <div class="flex shrink-0 flex-wrap items-center gap-1.5 px-4 pb-2" data-filters role="group" aria-label="Filter streams">
           <div class="relative" data-filter="area">
             <button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="filter-area" class="group inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-ice/12 bg-abyss/40 pr-2 pl-2.5 text-xs font-medium text-ice/70 transition-colors outline-offset-2 hover:border-ice/25 hover:text-ice focus-visible:outline-2 focus-visible:outline-electric aria-expanded:border-ice/25 aria-expanded:text-ice data-active:border-electric/60 data-active:bg-signature/30 data-active:text-ice light:border-ice/15 light:bg-trench light:data-active:border-sea/60 light:data-active:bg-sea/[0.08]">
-              <span data-filter-label>Region</span><span data-filter-count class="count" hidden></span>
+              <span data-filter-label>Region</span> <span data-filter-count class="count" hidden></span>
               <svg class="size-3.5 shrink-0 text-ice/45 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <div id="filter-area" data-menu-panel role="menu" aria-label="Region" tabindex="-1" hidden class="menu absolute top-full left-0 z-30 mt-1.5 w-60 p-1.5"></div>
           </div>
           <div class="relative" data-filter="depth">
             <button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="filter-depth" class="group inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-ice/12 bg-abyss/40 pr-2 pl-2.5 text-xs font-medium text-ice/70 transition-colors outline-offset-2 hover:border-ice/25 hover:text-ice focus-visible:outline-2 focus-visible:outline-electric aria-expanded:border-ice/25 aria-expanded:text-ice data-active:border-electric/60 data-active:bg-signature/30 data-active:text-ice light:border-ice/15 light:bg-trench light:data-active:border-sea/60 light:data-active:bg-sea/[0.08]">
-              <span data-filter-label>Depth</span><span data-filter-count class="count" hidden></span>
+              <span data-filter-label>Depth</span> <span data-filter-count class="count" hidden></span>
               <svg class="size-3.5 shrink-0 text-ice/45 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <div id="filter-depth" data-menu-panel role="menu" aria-label="Depth" tabindex="-1" hidden class="menu absolute top-full left-0 z-30 mt-1.5 w-60 p-1.5"></div>
           </div>
           <div class="relative" data-filter="task">
             <button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="filter-task" class="group inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-ice/12 bg-abyss/40 pr-2 pl-2.5 text-xs font-medium text-ice/70 transition-colors outline-offset-2 hover:border-ice/25 hover:text-ice focus-visible:outline-2 focus-visible:outline-electric aria-expanded:border-ice/25 aria-expanded:text-ice data-active:border-electric/60 data-active:bg-signature/30 data-active:text-ice light:border-ice/15 light:bg-trench light:data-active:border-sea/60 light:data-active:bg-sea/[0.08]">
-              <span data-filter-label>Task</span><span data-filter-count class="count" hidden></span>
+              <span data-filter-label>Task</span> <span data-filter-count class="count" hidden></span>
               <svg class="size-3.5 shrink-0 text-ice/45 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <div id="filter-task" data-menu-panel role="menu" aria-label="Task" tabindex="-1" hidden class="menu absolute top-full left-0 z-30 mt-1.5 w-60 p-1.5"></div>

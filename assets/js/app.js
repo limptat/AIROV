@@ -8,6 +8,7 @@
      initMenu     → the same menu behaviour for any other menu button (e.g. the Vision workflow type)
      initTabs     → CDK / ARIA tabs: arrow keys between tabs, set up for every role="tablist"
      openDialog   → CDK Dialog (or a <dialog> with showModal)
+     initNotes    → an [appNote] directive on CDK Overlay
      toast       → ToastService + <app-toast-outlet>
      morph        → nothing: Angular's @for … track does it
      copy         → ClipboardService / cdk Clipboard
@@ -78,6 +79,7 @@
 
     document.querySelectorAll('[data-user-menu]').forEach((el) => initUserMenu(el));
     initStrips();
+    initNotes();
     document.querySelectorAll('[role="tablist"]').forEach(initTabs);
 
     document.querySelectorAll('[data-sign-out]').forEach((button) => {
@@ -137,6 +139,38 @@
     dialog.showModal();
   }
   document.addEventListener('click', (e) => { e.target.closest?.('[data-dialog-close]')?.closest('dialog')?.close(''); });
+
+  /* ── Notes ───────────────────────────────────────────────────────────────
+     A tooltip for text rather than a button: what a value means (data-note), or a name that is cut short with … (data-note
+     with data-note-cut: it shows only while the name is cut). It looks like data-tip, but it wraps, stays inside the window,
+     and a panel that scrolls can't cut it off. */
+  function initNotes() {
+    const tip = document.createElement('div');
+    tip.className = 'tip-note';
+    tip.hidden = true;
+    tip.setAttribute('aria-hidden', 'true'); // screen readers get the text from the element itself
+    let about = null;
+    const hide = () => { about = null; tip.hidden = true; };
+    const show = (el) => {
+      hide();
+      if ('noteCut' in el.dataset && el.scrollWidth <= el.clientWidth) return;
+      about = el;
+      tip.textContent = el.dataset.note;
+      (el.closest('dialog') || document.body).append(tip);
+      tip.hidden = false;
+      const r = el.getBoundingClientRect(), gap = 6, edge = 8;
+      const x = Math.min(Math.max(r.left, edge), document.documentElement.clientWidth - tip.offsetWidth - edge);
+      const below = r.bottom + gap + tip.offsetHeight + edge <= window.innerHeight;
+      tip.style.left = `${x}px`;
+      tip.style.top = `${below ? r.bottom + gap : r.top - gap - tip.offsetHeight}px`;
+    };
+    document.addEventListener('pointerover', (e) => {
+      const el = e.pointerType === 'touch' ? null : e.target.closest?.('[data-note]');
+      if (!el) hide(); else if (el !== about) show(el);
+    });
+    document.documentElement.addEventListener('pointerleave', hide);
+    for (const type of ['pointerdown', 'keydown', 'scroll', 'wheel']) document.addEventListener(type, hide, { capture: true, passive: true });
+  }
 
   // Same icons as the role picker on the login page
   const ROLE_ICON = {

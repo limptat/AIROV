@@ -114,7 +114,8 @@
     <!-- ▲ State: no active session -->
 
     <!-- ▼ State: session open (waiting / live / error) -->
-    <section data-view="session" hidden class="mx-auto grid w-full max-w-[1480px] grid-cols-1 gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+    <!-- pb-24: room under the last row, so the Prototype state bar (fixed, bottom left) never covers End session. Drop it with the bar. -->
+    <section data-view="session" hidden class="mx-auto grid w-full max-w-[1480px] grid-cols-1 gap-6 p-4 pb-24 sm:p-6 sm:pb-24 lg:grid-cols-[minmax(0,1fr)_400px]">
 
       <!-- ▼ app-stream-player -->
       <div class="flex min-w-0 flex-col gap-4">

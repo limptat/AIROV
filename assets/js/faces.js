@@ -179,6 +179,7 @@
     faces.unshift(person);
     AIROV.toast(`${name} registered. Face detection now looks for them on every live stream.`, { tone: 'success' });
     form.reset(); clearPhoto(); setState(source === 'camera' ? 'camera-off' : 'drop');
+    search.value = ''; // so the new person shows, whatever was searched for before
     renderFaces({ flash: person.id });
   });
 
@@ -232,7 +233,8 @@
     (left[at] || left.at(-1) || search).focus();
   });
 
-  window.addEventListener('pagehide', stopCamera);
+  // Leaving the page turns the camera off; Back finds the panel ready to start it again
+  window.addEventListener('pagehide', () => { stopCamera(); if (frame.dataset.state === 'camera-on') setState('camera-off'); });
   setState('camera-off');
   renderFaces();
 })();

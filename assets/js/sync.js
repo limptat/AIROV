@@ -31,7 +31,7 @@
   /* ── Summary ─────────────────────────────────────────────────────────── */
   $('[data-s="device-name"]').textContent = S.device.name;
   $('[data-s="device-id"]').textContent = S.device.id;
-  $('[data-s="device-id"]').title = S.device.id;
+  Object.assign($('[data-s="device-id"]').dataset, { note: S.device.id, noteCut: '' });
   $('[data-s="version"]').textContent = S.device.version;
   $('[data-s="since"]').textContent = `Since ${new Date(S.device.started).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
   $('[data-copy-device]').addEventListener('click', (e) => AIROV.copy(S.device.id, e.currentTarget));

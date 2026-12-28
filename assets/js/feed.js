@@ -9,9 +9,10 @@
 (() => {
   const { rng } = window.AIROV;
 
-  function fitCanvas(canvas) {
+  // unscaled: the canvas's own size, whatever zoom it is shown at (the sonar previews on the Vision canvas)
+  function fitCanvas(canvas, { unscaled = false } = {}) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const { width, height } = canvas.getBoundingClientRect();
+    const { width, height } = unscaled ? { width: canvas.offsetWidth, height: canvas.offsetHeight } : canvas.getBoundingClientRect();
     const w = Math.max(1, Math.round(width * dpr));
     const h = Math.max(1, Math.round(height * dpr));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -173,7 +174,7 @@
 
   function drawSonar(canvas, { seed = 'sonar', targets = [], boxes = [] } = {}) {
     if (!canvas.getBoundingClientRect().width) return; // not laid out yet (e.g. inside a hidden tab)
-    const { w, h, dpr } = fitCanvas(canvas);
+    const { w, h, dpr } = fitCanvas(canvas, { unscaled: true });
     const ctx = canvas.getContext('2d');
     const rand = rng(seed);
     const rowNoise = Array.from({ length: h }, () => rand());

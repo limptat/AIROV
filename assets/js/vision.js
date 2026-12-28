@@ -359,7 +359,7 @@
       </li>`).join('');
     $('[data-face-list]').innerHTML = FACES.map((f) => `
       <li class="flex items-center gap-3 rounded-xl bg-ice/[0.04] p-3 light:bg-sea/[0.05]">
-        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-sea/30 text-xs font-semibold text-electric">${esc(AIROV.initials(f.name))}</span>
+        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-sea/30 text-xs font-semibold text-electric light:bg-sea/10 light:text-signature">${esc(AIROV.initials(f.name))}</span>
         <span class="min-w-0 leading-tight"><span class="block truncate text-[13px] font-semibold">${esc(f.name)}</span><span class="block truncate text-xs text-ice/50">${f.note ? `${esc(f.note)}, added` : 'Added'} ${esc(f.added)}</span></span>
       </li>`).join('');
     $('[data-event-list]').innerHTML = events.map((e) => `
@@ -372,7 +372,7 @@
   /* ════════════════════════════════════════════════════════════════════════
      Run panel
      ════════════════════════════════════════════════════════════════════════ */
-  const STATUS_CLS = { done: 'bg-aqua/15 text-aqua', running: 'bg-warn/15 text-warn', stopped: 'bg-alert/15 text-alert' };
+  const STATUS_CLS = { done: 'bg-aqua/15 text-aqua light:bg-aqua/[0.06]', running: 'bg-warn/15 text-warn', stopped: 'bg-alert/15 text-alert' };
   // Log cards take their status colour as a soft fill, like a callout (no border).
   const LOG_CARD_CLS = { done: 'bg-aqua/[0.08]', running: 'bg-warn/[0.09]', stopped: 'bg-alert/[0.09]' };
 
@@ -417,10 +417,10 @@
           <!-- Review: tinted Approve (tick) / Reject (cross). The chosen one fills solid and reads "Approved"/"Rejected";
                the other dims but can still be clicked to change the decision. Click the chosen one again to undo. -->
           <div class="mt-3 flex gap-2">
-            <button type="button" class="btn btn-sm flex-1 border border-aqua/30 bg-aqua/[0.06] text-aqua hover:border-aqua/50 hover:bg-aqua/15 aria-pressed:border-aqua aria-pressed:bg-aqua aria-pressed:text-abyss ${d.review === 'reject' ? 'opacity-50 hover:opacity-100' : ''}" data-review="approve" data-i="${i}" aria-pressed="${d.review === 'approve'}">
+            <button type="button" class="btn btn-sm flex-1 border border-aqua/30 bg-aqua/[0.06] text-aqua hover:border-aqua/50 hover:bg-aqua/15 aria-pressed:border-aqua aria-pressed:bg-aqua aria-pressed:text-abyss light:aria-pressed:text-white ${d.review === 'reject' ? 'opacity-50 hover:opacity-100' : ''}" data-review="approve" data-i="${i}" aria-pressed="${d.review === 'approve'}">
               <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${d.review === 'approve' ? 'Approved' : 'Approve'}
             </button>
-            <button type="button" class="btn btn-sm flex-1 border border-alert/30 bg-alert/[0.06] text-alert hover:border-alert/50 hover:bg-alert/15 aria-pressed:border-alert aria-pressed:bg-alert aria-pressed:text-abyss ${d.review === 'approve' ? 'opacity-50 hover:opacity-100' : ''}" data-review="reject" data-i="${i}" aria-pressed="${d.review === 'reject'}">
+            <button type="button" class="btn btn-sm flex-1 border border-alert/30 bg-alert/[0.06] text-alert hover:border-alert/50 hover:bg-alert/15 aria-pressed:border-alert aria-pressed:bg-alert aria-pressed:text-abyss light:aria-pressed:text-white ${d.review === 'approve' ? 'opacity-50 hover:opacity-100' : ''}" data-review="reject" data-i="${i}" aria-pressed="${d.review === 'reject'}">
               <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>${d.review === 'reject' ? 'Rejected' : 'Reject'}
             </button>
           </div>
@@ -592,6 +592,8 @@
       current.lastRun = `Last run ${AIROV.fmtClock().slice(0, 5)}, ${AIROV.fmtNumber(total)} ms`;
       events.unshift({ time: AIROV.fmtClock().slice(0, 5), text: `${current.name} ran: ${plural(found.length, 'detection')}` });
       renderSideLists();
+      // Below 1024 px there is no run panel to show the results in, so a message says what the run found
+      if (!auto && !runPanel.offsetWidth) AIROV.toast(`Run finished: ${plural(found.length, 'detection')}. Open Vision on a larger screen to review.`, { tone: 'success', duration: 5000 });
     }
     running = null; setRunUI(false);
     if (doc === current) { renderLog(); renderResults(); renderRunSummary(); }

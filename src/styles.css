@@ -25,6 +25,11 @@
 /* light: applies in light mode, but not inside an element forced to dark. */
 @custom-variant light (&:where([data-color-mode="light"], [data-color-mode="light"] *):not(:where([data-color-mode="dark"], [data-color-mode="dark"] *)));
 
+/* sideways: a window that is wide but short, below lg, like a phone held on its side */
+@custom-variant sideways {
+  @media (width >= 35rem) and (width < 64rem) and (height < 36rem) { @slot; }
+}
+
 /* Fonts are self-hosted so the prototype works offline. Paths are relative to assets/css/. */
 @font-face {
   font-family: "Archivo";
@@ -192,6 +197,11 @@
   [data-tip]:disabled::after { @apply hidden; } /* a greyed-out button would fade its tip too, so it shows none */
   [data-tip][data-tip-center]::after { @apply right-auto left-1/2 -translate-x-1/2; } /* centred under wide controls */
   [data-tip][data-tip-up]::after { @apply top-auto bottom-full mt-0 mb-1.5; } /* opens upwards, for controls near the bottom edge */
+
+  /* Tooltip for text: what a value means, or a name that is cut short with … Put the text in data-note (and data-note-cut on a
+     name, so it shows only while the name is cut). Same look as data-tip; it wraps, stays inside the window, and a panel that
+     scrolls can't cut it off. A script makes this element and places it by the text while the mouse is on it. */
+  .tip-note { @apply pointer-events-none fixed z-[100] w-max max-w-72 rounded-md bg-ice px-2 py-1 font-sans text-xs font-medium break-words text-abyss shadow-lg shadow-shade/30; }
 
   .value-box {
     @apply flex min-h-10 items-center gap-2 rounded-lg border border-ice/[0.08] bg-abyss/60 py-1 pr-1 pl-3 font-mono text-[13px] text-ice light:border-ice/12;
