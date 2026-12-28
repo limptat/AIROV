@@ -79,7 +79,8 @@
   let lastFrame = 0;
   let changed = false; // something moved: the loop draws on the next frame, however many events came in before it
 
-  // Globe colours per colour mode (canvas can't read CSS tokens, so they're listed here)
+  // Globe colours (canvas can't read CSS tokens, so they're listed here): one set per colour mode, plus GLOBE.photo
+  // for light mode over the satellite photo, where the sea is deep blue and the dark inks of the plain map get lost.
   const GLOBE = {
     dark: {
       glow: ['rgba(2,107,227,0.38)', 'rgba(2,107,227,0)'],
@@ -119,6 +120,23 @@
       sat: '#026BE3', satFar: 'rgba(2,107,227,0.35)', orbit: 'rgba(2,107,227,0.3)',
     },
   };
+  // Light mode with Satellite imagery on. Bright inks for the deep blue sea, each on a thin navy `casing` that keeps it
+  // readable over cloud, ice and desert too. Past the globe's edge is the pale page, so satellites there stay blue (`sky`).
+  GLOBE.photo = {
+    ...GLOBE.light,
+    pulse: '69,214,197', casing: 'rgba(0,16,48,0.55)', bandEdge: true, key: '#0C2350',
+    night: 'rgba(0,6,24,0.5)', twilight: 'rgba(0,6,24,0.22)', sun: '#FFC53D', grid: 'rgba(255,255,255,0.24)',
+    cable: '#4DDCFF', ais: '#FFFFFF', platform: '#C9DCF2', port: '#026BE3', choke: '#D98A00',
+    storm: '#FFC04D', stormFill: 'rgba(255,192,77,0.24)', quake: '#FF8F98', quakeFill: 'rgba(255,122,133,0.34)',
+    mosaic: '69,214,197', mosaicEdge: '#04204A', label: '#FFFFFF', halo: 'rgba(0,16,48,0.85)',
+    wind: ['rgba(255,255,255,0.8)', '#3DD8FF', '#FFB62E'],
+    wave: ['rgba(69,214,197,0.26)', 'rgba(255,176,32,0.54)', 'rgba(255,92,108,0.62)'],
+    rain: ['rgba(0,204,255,0.24)', 'rgba(0,204,255,0.36)', 'rgba(214,246,255,0.58)'],
+    flare: '255,150,40', heli: '#4DDCFF', jet: '#FFFFFF',
+    sat: '#4DDCFF', orbit: 'rgba(77,220,255,0.6)', sky: { sat: GLOBE.light.sat, orbit: 'rgba(2,107,227,0.45)' },
+  };
+  let photoShown = false; // the last frame drew the photo globe (its images have loaded and Satellite imagery is on)
+  const palette = () => (AIROV.colorMode.get() === 'light' && photoShown ? GLOBE.photo : GLOBE[AIROV.colorMode.get()]);
 
   /* ── Map layers ───────────────────────────────────────────────────────────
      Context drawn on the globe under the vehicles. Each layer is a switch in the Map layers panel (bottom left of the
@@ -255,6 +273,20 @@
     return contourBands(g, cols, rows, step, [0.6, 2.5, 7]);
   })();
 
+  // Stroke or fill the current path; over the photo, on a thin dark casing first (`grow`: how far it shows, CSS px)
+  function strokeOn(pal, grow = 1) {
+    if (pal.casing) {
+      const { strokeStyle, lineWidth } = ctx;
+      ctx.strokeStyle = pal.casing; ctx.lineWidth = lineWidth + 2 * grow * dpr; ctx.stroke();
+      ctx.strokeStyle = strokeStyle; ctx.lineWidth = lineWidth;
+    }
+    ctx.stroke();
+  }
+  function fillOn(pal, grow = 1) {
+    if (pal.casing) { ctx.strokeStyle = pal.casing; ctx.lineWidth = 2 * grow * dpr; ctx.stroke(); }
+    ctx.fill();
+  }
+
   // Where a [lon, lat] lands on screen at `alt` globe radii (1 = the surface): [x, y, z, distance from the centre in
   // globe radii]. z > 0 faces the viewer; a point behind the globe still shows if it is out past its edge.
   function place(rot, lon, lat, alt = 1) {
@@ -307,14 +339,14 @@
       bins[speed * KN < 15 ? 0 : speed * KN < 30 ? 1 : 2].push([pts, fade]);
     });
     ctx.save();
-    ctx.lineWidth = 1.15 * dpr; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.lineWidth = (pal.casing ? 1.3 : 1.15) * dpr; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     bins.forEach((list, b) => {
       ctx.strokeStyle = pal.wind[b];
       list.forEach(([pts, fade]) => {
         ctx.globalAlpha = Math.max(0, fade);
         ctx.beginPath(); ctx.moveTo(pts[0], pts[1]);
         for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
-        ctx.stroke();
+        strokeOn(pal, 0.6);
       });
     });
     ctx.restore();
@@ -328,20 +360,30 @@
     const rot = d3.geoRotation(rotation);
     const time = (reduced ? 0 : Date.now() / 1000) * SAT_SPEED;
     const shows = (z, rr) => z > 0 || rr > 1;
+    // In front of the globe, past its edge, or behind it
+    const { sat: skySat = pal.sat, orbit: skyOrbit = pal.orbit } = pal.sky || {};
+    const ink = (z, rr) => (z <= 0 ? pal.satFar : rr > 1 ? skySat : pal.sat);
     ctx.save();
-    ctx.lineWidth = 1 * dpr; ctx.strokeStyle = pal.orbit; ctx.setLineDash([2 * dpr, 4 * dpr]);
-    ctx.beginPath();
-    let pen = false;
+    ctx.lineWidth = 1 * dpr; ctx.setLineDash([2 * dpr, 4 * dpr]);
+    // The belt in one stroke per side of the globe's edge, as its colour changes there
+    let pen = null;
     for (let lon = -180; lon <= 180; lon += 2) {
       const [x, y, z, rr] = place(rot, lon, 0, GEO_ALT);
-      if (shows(z, rr)) { if (pen) ctx.lineTo(x, y); else ctx.moveTo(x, y); pen = true; } else pen = false;
+      const next = shows(z, rr) ? (rr > 1 ? skyOrbit : pal.orbit) : null;
+      if (pen && next) ctx.lineTo(x, y);
+      if (pen !== next) {
+        if (pen) ctx.stroke();
+        if (next) { ctx.beginPath(); ctx.moveTo(x, y); ctx.strokeStyle = next; }
+        pen = next;
+      }
     }
-    ctx.stroke(); ctx.setLineDash([]);
+    if (pen) ctx.stroke();
+    ctx.setLineDash([]);
     MAP.geo.forEach((g) => {
       const [x, y, z, rr] = place(rot, g.lon, 0, GEO_ALT);
       if (!shows(z, rr)) return;
       const s = 2.6 * dpr;
-      ctx.fillStyle = z > 0 ? pal.sat : pal.satFar;
+      ctx.fillStyle = ink(z, rr);
       ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s, y); ctx.closePath(); ctx.fill();
     });
     MAP.satellites.forEach((sat) => {
@@ -351,7 +393,7 @@
       const X = cn * cu - sn * su * ci, Y = sn * cu + cn * su * ci, Z = su * si;
       const [x, y, z, rr] = place(rot, Math.atan2(Y, X) / D2R, Math.asin(Z) / D2R, LEO_ALT);
       if (!shows(z, rr)) return;
-      ctx.fillStyle = z > 0 ? pal.sat : pal.satFar;
+      ctx.fillStyle = ink(z, rr);
       ctx.beginPath(); ctx.arc(x, y, 1.25 * dpr, 0, Math.PI * 2); ctx.fill();
     });
     ctx.restore();
@@ -359,6 +401,12 @@
 
   // Air traffic position: helicopters shuttle out and back; airliners fly one way round
   const flightAt = (f, t) => f.at(f.kind === 'heli' ? 1 - Math.abs((((t % 2) + 2) % 2) - 1) : (((t % 1) + 1) % 1));
+
+  // One band of Sea state or Rain radar. Over the photo it also gets a fine edge in its own colour, so it stands off cloud
+  function drawBand(band, colour, pal) {
+    ctx.beginPath(); path(band); ctx.fillStyle = colour; ctx.fill();
+    if (pal.bandEdge) { ctx.strokeStyle = colour; ctx.lineWidth = 1.2 * dpr; ctx.stroke(); }
+  }
 
   let hoverWarning = null;
   let focusMosaic = null; // { id, until } — a Located mosaic pulses for a few seconds
@@ -382,11 +430,11 @@
     }
 
     if (layerOn.waves) {
-      getWaveBands().forEach((band, i) => { ctx.beginPath(); path(band); ctx.fillStyle = pal.wave[i]; ctx.fill(); });
+      getWaveBands().forEach((band, i) => drawBand(band, pal.wave[i], pal));
     }
 
     if (layerOn.rain) {
-      getRainBands().forEach((band, i) => { ctx.beginPath(); path(band); ctx.fillStyle = pal.rain[i]; ctx.fill(); });
+      getRainBands().forEach((band, i) => drawBand(band, pal.rain[i], pal));
     }
 
     if (layerOn.grid) {
@@ -395,7 +443,7 @@
 
     if (layerOn.cables) {
       ctx.lineWidth = 1.3 * dpr; ctx.strokeStyle = pal.cable; ctx.setLineDash([]);
-      MAP.cables.forEach((c) => { ctx.beginPath(); path({ type: 'LineString', coordinates: c.route }); ctx.stroke(); });
+      MAP.cables.forEach((c) => { ctx.beginPath(); path({ type: 'LineString', coordinates: c.route }); strokeOn(pal, 0.6); });
     }
 
     if (layerOn.wind) drawWind(pal, now);
@@ -407,8 +455,8 @@
         s.forecast.forEach((p, i) => path(d3.geoCircle().center(p).radius(0.5 + i * 0.5)()));
         ctx.fillStyle = pal.stormFill; ctx.fill();
         ctx.lineWidth = 1.6 * dpr; ctx.strokeStyle = pal.storm;
-        ctx.beginPath(); path({ type: 'LineString', coordinates: s.track }); ctx.setLineDash([]); ctx.stroke();
-        ctx.beginPath(); path({ type: 'LineString', coordinates: s.forecast }); ctx.setLineDash([4 * dpr, 4 * dpr]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); path({ type: 'LineString', coordinates: s.track }); ctx.setLineDash([]); strokeOn(pal);
+        ctx.beginPath(); path({ type: 'LineString', coordinates: s.forecast }); ctx.setLineDash([4 * dpr, 4 * dpr]); strokeOn(pal, 0.6); ctx.setLineDash([]);
         const [lon, lat] = s.track.at(-1);
         if (!seen(lon, lat)) return;
         const [x, y] = projection([lon, lat]);
@@ -416,9 +464,10 @@
         const spin = reduced ? 0 : (now / 1800) % (Math.PI * 2);
         ctx.save(); ctx.translate(x, y); ctx.rotate(-spin);
         ctx.lineWidth = 2 * dpr; ctx.strokeStyle = pal.storm;
-        ctx.beginPath(); ctx.arc(0, 0, 4.5 * dpr, 0, Math.PI * 2); ctx.stroke();
-        ctx.beginPath(); ctx.arc(0, -4.5 * dpr, 7 * dpr, Math.PI * 0.5, Math.PI * 1.05); ctx.stroke();
-        ctx.beginPath(); ctx.arc(0, 4.5 * dpr, 7 * dpr, Math.PI * 1.5, Math.PI * 2.05); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, 4.5 * dpr, 0, Math.PI * 2);
+        ctx.moveTo(0, 2.5 * dpr); ctx.arc(0, -4.5 * dpr, 7 * dpr, Math.PI * 0.5, Math.PI * 1.05);
+        ctx.moveTo(0, -2.5 * dpr); ctx.arc(0, 4.5 * dpr, 7 * dpr, Math.PI * 1.5, Math.PI * 2.05);
+        strokeOn(pal);
         ctx.restore();
         label(s.name, x + 13 * dpr, y + 4 * dpr, pal);
       });
@@ -435,7 +484,7 @@
         if (big) {
           ctx.beginPath(); path(m.footprint);
           ctx.fillStyle = `rgba(${pal.mosaic},${0.38 * mosaicOpacity})`; ctx.fill();
-          ctx.strokeStyle = `rgba(${pal.mosaic},${Math.min(1, 0.4 + mosaicOpacity)})`; ctx.lineWidth = 1.2 * dpr; ctx.stroke();
+          ctx.strokeStyle = `rgba(${pal.mosaic},${Math.min(1, 0.4 + mosaicOpacity)})`; ctx.lineWidth = 1.2 * dpr; strokeOn(pal, 0.8);
           ctx.beginPath(); path(m.lineGeo); ctx.strokeStyle = `rgba(${pal.mosaic},${0.55 * mosaicOpacity})`; ctx.lineWidth = 0.8 * dpr; ctx.stroke();
         } else {
           // Too small to see at this zoom: a marker stands in for the footprint, turned to its heading,
@@ -444,8 +493,8 @@
           ctx.save(); ctx.translate(x, y); ctx.rotate(((m.heading - 90) * Math.PI) / 180);
           ctx.beginPath(); ctx.roundRect(-s * 1.6, -s, s * 3.2, s * 2, 2.5 * dpr);
           ctx.fillStyle = `rgba(${pal.mosaic},${0.4 + 0.5 * mosaicOpacity})`; ctx.fill();
-          ctx.strokeStyle = pal.markerEdge; ctx.lineWidth = 1.5 * dpr; ctx.stroke();
-          ctx.strokeStyle = pal.markerEdge; ctx.globalAlpha = 0.55; ctx.lineWidth = 1 * dpr;
+          ctx.strokeStyle = pal.mosaicEdge || pal.markerEdge; ctx.lineWidth = 1.5 * dpr; ctx.stroke();
+          ctx.globalAlpha = 0.55; ctx.lineWidth = 1 * dpr;
           [-0.45, 0, 0.45].forEach((v) => { ctx.beginPath(); ctx.moveTo(-s * 1.15, v * s); ctx.lineTo(s * 1.15, v * s); ctx.stroke(); });
           ctx.restore();
         }
@@ -462,7 +511,8 @@
       MAP.platforms.forEach((p) => {
         if (!seen(p.lon, p.lat)) return;
         const [x, y] = projection([p.lon, p.lat]);
-        ctx.fillRect(x - 1.6 * dpr, y - 1.6 * dpr, 3.2 * dpr, 3.2 * dpr);
+        const s = (pal.casing ? 2 : 1.6) * dpr;
+        ctx.beginPath(); ctx.rect(x - s, y - s, s * 2, s * 2); fillOn(pal);
       });
     }
 
@@ -471,8 +521,8 @@
         if (!seen(f.lon, f.lat)) return;
         const [x, y] = projection([f.lon, f.lat]);
         const r = (1.1 + Math.sqrt(f.frp) / 10) * dpr;
-        ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, Math.PI * 2); ctx.fillStyle = `rgba(${pal.flare},0.16)`; ctx.fill();
-        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = `rgba(${pal.flare},0.95)`; ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, Math.PI * 2); ctx.fillStyle = `rgba(${pal.flare},${pal.casing ? 0.32 : 0.16})`; ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = `rgba(${pal.flare},0.95)`; fillOn(pal, 0.8);
       });
     }
 
@@ -482,7 +532,7 @@
         const [lon, lat] = vesselPos(v);
         if (!seen(lon, lat)) return;
         const [x, y] = projection([lon, lat]);
-        ctx.beginPath(); ctx.arc(x, y, 1.3 * dpr, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, (pal.casing ? 1.5 : 1.3) * dpr, 0, Math.PI * 2); fillOn(pal, 0.8);
       });
     }
 
@@ -505,7 +555,7 @@
         const [x, y] = projection([q.lon, q.lat]);
         const R = (2.5 + (q.mag - 4.5) * 3.2) * dpr;
         ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2);
-        ctx.fillStyle = pal.quakeFill; ctx.fill(); ctx.strokeStyle = pal.quake; ctx.lineWidth = 1.2 * dpr; ctx.stroke();
+        ctx.fillStyle = pal.quakeFill; ctx.fill(); ctx.strokeStyle = pal.quake; ctx.lineWidth = 1.2 * dpr; strokeOn(pal, 0.8);
         if (pulse && q.hoursAgo < 24) { // past day: a ripple
           ctx.beginPath(); ctx.arc(x, y, R + pulse * 10 * dpr, 0, Math.PI * 2);
           ctx.globalAlpha = 1 - pulse; ctx.stroke(); ctx.globalAlpha = 1;
@@ -534,15 +584,15 @@
         const [x, y] = projection(a), [x2, y2] = projection(b);
         if (f.kind === 'heli') {
           // Helicopter: a dot with a turning rotor
-          ctx.fillStyle = pal.heli; ctx.beginPath(); ctx.arc(x, y, 2.1 * dpr, 0, Math.PI * 2); ctx.fill();
           ctx.save(); ctx.translate(x, y); ctx.rotate(spin); ctx.strokeStyle = pal.heli; ctx.lineWidth = 1 * dpr;
-          ctx.beginPath(); ctx.moveTo(-4.5 * dpr, 0); ctx.lineTo(4.5 * dpr, 0); ctx.moveTo(0, -4.5 * dpr); ctx.lineTo(0, 4.5 * dpr); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-4.5 * dpr, 0); ctx.lineTo(4.5 * dpr, 0); ctx.moveTo(0, -4.5 * dpr); ctx.lineTo(0, 4.5 * dpr); strokeOn(pal, 0.8);
+          ctx.fillStyle = pal.heli; ctx.beginPath(); ctx.arc(0, 0, 2.1 * dpr, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         } else {
           // Airliner: a small arrowhead pointing where it's going
           ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(y2 - y, x2 - x));
           ctx.fillStyle = pal.jet; ctx.beginPath();
-          ctx.moveTo(3.6 * dpr, 0); ctx.lineTo(-2.6 * dpr, 2.3 * dpr); ctx.lineTo(-1.4 * dpr, 0); ctx.lineTo(-2.6 * dpr, -2.3 * dpr); ctx.closePath(); ctx.fill();
+          ctx.moveTo(3.6 * dpr, 0); ctx.lineTo(-2.6 * dpr, 2.3 * dpr); ctx.lineTo(-1.4 * dpr, 0); ctx.lineTo(-2.6 * dpr, -2.3 * dpr); ctx.closePath(); fillOn(pal, 0.8);
           ctx.restore();
         }
       });
@@ -602,7 +652,6 @@
     const [cx, cy] = projection.translate();
     const r = projection.scale();
     ctx.clearRect(0, 0, w, h);
-    const pal = GLOBE[AIROV.colorMode.get()];
 
     // Let the backdrop drift a little as the globe turns, for depth
     const skyX = `${(rotation[0] * 0.6).toFixed(1)}px`, skyY = `${(-rotation[1] * 0.6).toFixed(1)}px`;
@@ -611,7 +660,10 @@
 
     // Photo globe when its images are ready and Satellite imagery is on; otherwise (or without WebGL) the vector globe
     if (!layerOn.imagery && photoGlobe) glCanvas.style.opacity = '0';
-    if (!(layerOn.imagery && photoGlobe?.render({ mode: AIROV.colorMode.get(), cx, cy, r, rotation }))) {
+    const photo = Boolean(layerOn.imagery && photoGlobe?.render({ mode: AIROV.colorMode.get(), cx, cy, r, rotation }));
+    if (photo !== photoShown) { photoShown = photo; syncLegends(); }
+    const pal = palette();
+    if (!photo) {
       // Atmosphere
       const glow = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 1.3);
       glow.addColorStop(0, pal.glow[0]);
@@ -1173,13 +1225,17 @@
 
   // A key under a layer's row while it's on (colours from the globe palette for the current mode)
   function legend(id) {
-    const g = LEGENDS[id], pal = GLOBE[AIROV.colorMode.get()];
+    const g = LEGENDS[id], pal = palette();
     const colors = { wind: pal.wind, waves: pal.wave, rain: pal.rain }[id];
     const solid = (c) => c.replace(/[\d.]+\)$/, (a) => `${Math.min(1, Number(a.slice(0, -1)) * (id === 'wind' ? 1 : 2.6))})`);
+    // Over the photo the inks are bright, so the key shows them on sea colour (`key`), each band laid over the ones under it as on the globe
+    const flat = (c) => `linear-gradient(${c}, ${c})`;
+    const swatch = (i) => (pal.key ? `${colors.slice(0, i + 1).reverse().map(flat).join(', ')}, ${pal.key}` : solid(colors[i]));
+    const ramp = `linear-gradient(90deg, ${colors.map(solid).join(', ')})`;
     const body = g.ramp
-      ? `<span class="block h-1.5 rounded-full" style="background:linear-gradient(90deg, ${colors.map(solid).join(', ')})"></span>
+      ? `<span class="block rounded-full ${pal.key ? 'p-1' : ''}" ${pal.key ? `style="background:${pal.key}"` : ''}><span class="block h-1.5 rounded-full" style="background:${ramp}"></span></span>
          <span class="mt-1 flex justify-between font-mono text-[11px] text-ice/55">${g.stops.map((t) => `<span>${t}</span>`).join('')}</span>`
-      : `<span class="flex flex-col gap-1">${g.swatches.map(([t, i]) => `<span class="flex items-center gap-2 text-[11px] text-ice/60"><span class="size-2.5 shrink-0 rounded-sm" style="background:${solid(colors[i])}"></span>${t}</span>`).join('')}</span>`;
+      : `<span class="flex flex-col gap-1">${g.swatches.map(([t, i]) => `<span class="flex items-center gap-2 text-[11px] text-ice/60"><span class="size-2.5 shrink-0 rounded-sm" style="background:${swatch(i)}"></span>${t}</span>`).join('')}</span>`;
     return `<div data-legend="${id}" class="mb-2 ml-[1.375rem] border-l border-ice/10 py-1 pr-2 pl-3 light:border-ice/15" ${layerOn[id] ? '' : 'hidden'} aria-label="${g.title} key">${body}</div>`;
   }
 
@@ -1226,8 +1282,9 @@
     saveLayers(); renderLayers(); draw();
     AIROV.toast('Map layers are back to the defaults.');
   });
-  // Keys use the globe's colours, which change with the colour mode
-  AIROV.colorMode.subscribe(() => $$('[data-legend]', layersBody).forEach((el) => { el.outerHTML = legend(el.dataset.legend); }));
+  // Keys use the globe's colours, which change with the colour mode and with Satellite imagery
+  function syncLegends() { $$('[data-legend]', layersBody).forEach((el) => { el.outerHTML = legend(el.dataset.legend); }); }
+  AIROV.colorMode.subscribe(syncLegends);
 
   // Opened from the keyboard (Enter / Space: click detail 0), focus moves to the first switch
   function openLayers(open, { focus = false } = {}) {
