@@ -1,82 +1,125 @@
 /* ──────────────────────────────────────────────────────────────────────────
    Login page (prototype)
    Angular: LoginPageComponent with a Reactive Form
-     form = fb.group({
-       operatorName: ['', [Validators.required, Validators.minLength(2)]],
-       role: ['viewer' as Role],   // type Role = 'pilot' | 'surveyor' | 'model-owner' | 'viewer'
-     });
-   No password: the operator enters with a name and a role.
-   On submit → SessionService.start(value) → router.navigate([ROUTES[role]])
+     signin = fb.group({ username: ['', Validators.required], password: ['', Validators.required] });
+   Sign in → AuthService.signIn(username, password) → router.navigate([ROLE_HOME[role]]): the account brings its role
+   Demo    → AuthService.signInDemo()               → router.navigate([ROLE_HOME.viewer])
    Sonar contacts → a small SonarMapComponent: setInterval in ngOnInit, cleared in ngOnDestroy
+
+   Prototype only: any username and password sign in, except the password "wrong", which shows the error.
+   A signed-in account gets the Pilot role, which sees every page, until roles come from the directory.
    ────────────────────────────────────────────────────────────────────────── */
 (() => {
-  // Where each role lands after entering. Surveyors review AI results and model owners manage models, both in Vision.
-  const ROUTES = { pilot: 'pilot.html', surveyor: 'vision.html', 'model-owner': 'vision.html', viewer: 'viewer.html' };
-  const LABELS = AIROV.ROLE_LABEL;
+  const { session, ROLE_HOME } = window.AIROV;
+  const ACCOUNT_ROLE = 'pilot';
+  const DEMO_ROLE = 'viewer';   // the demo opens on the Fleet viewer; the account menu switches to the other roles
 
-  const form = document.querySelector('[data-login-form]');
-  const nameInput = form.elements.operatorName;
+  const form = document.querySelector('[data-signin-form]');
+  const fields = { username: form.elements.username, password: form.elements.password };
+  const formError = form.querySelector('[data-form-error]');
   const submitBtn = form.querySelector('[data-submit]');
-  const submitLbl = form.querySelector('[data-submit-label]');
-  const spinner = form.querySelector('[data-spinner]');
-
+  const caps = form.querySelector('[data-caps]');
+  const demoBtn = document.querySelector('[data-open-demo]');
   let touched = false;
-  const role = () => form.elements.role.value;
 
-  // Returning operator: prefill from this browser session
-  const previous = AIROV.session.get();
-  if (previous && !previous.demo) {
-    nameInput.value = previous.name;
-    const radio = form.querySelector(`input[name="role"][value="${previous.role}"]`);
-    if (radio) radio.checked = true;
-  }
-  submitLbl.textContent = `Enter as ${LABELS[role()]}`;
-
-  function validate() {
-    const value = nameInput.value.trim();
-    if (!value) return 'Enter your name to continue.';
-    if (value.length < 2) return 'Your name needs at least 2 characters.';
-    return '';
+  // Into the app, in the colour mode of this page
+  function enter(operator) {
+    session.set(operator);
+    window.location.href = AIROV.colorMode.carry(ROLE_HOME[operator.role]);
   }
 
-  function showError(message) {
-    const invalid = Boolean(message);
-    const errorEl = form.querySelector('[data-error="operatorName"]');
-    nameInput.setAttribute('aria-invalid', String(invalid));
-    errorEl.querySelector('[data-error-text]').textContent = message;
-    errorEl.classList.toggle('hidden', !invalid);
-    errorEl.classList.toggle('flex', invalid);
-  }
-  const check = () => showError(validate());
+  /* ── Sign in ─────────────────────────────────────────────────────────── */
+  const MESSAGES = { username: 'Enter your username.', password: 'Enter your password.' };
+  const invalid = (name) => !fields[name].value.trim();
 
-  function setSubmitting(isSubmitting) {
-    submitBtn.disabled = isSubmitting;
-    submitBtn.setAttribute('aria-busy', String(isSubmitting));   // busy, not unavailable: it keeps its colour
-    spinner.classList.toggle('hidden', !isSubmitting);
-    submitLbl.textContent = isSubmitting ? 'Entering…' : `Enter as ${LABELS[role()]}`;
+  function showFieldError(name, on) {
+    const el = form.querySelector(`[data-error="${name}"]`);
+    fields[name].setAttribute('aria-invalid', String(on));
+    el.querySelector('[data-error-text]').textContent = MESSAGES[name];
+    el.classList.toggle('hidden', !on);
+    el.classList.toggle('flex', on);
+  }
+  function showFormError(on) {
+    formError.classList.toggle('hidden', !on);
+    formError.classList.toggle('flex', on);
+  }
+  function setBusy(busy) {
+    submitBtn.disabled = demoBtn.disabled = busy;                // one way in at a time
+    submitBtn.setAttribute('aria-busy', String(busy));           // busy, not unavailable: it keeps its colour
+    submitBtn.querySelector('[data-spinner]').classList.toggle('hidden', !busy);
+    submitBtn.querySelector('[data-submit-label]').textContent = busy ? 'Signing in…' : 'Sign in';
   }
 
-  form.addEventListener('change', (e) => {
-    if (e.target.name === 'role') submitLbl.textContent = `Enter as ${LABELS[role()]}`;
+  // Returning operator (this browser session): prefill the username
+  const previous = session.get();
+  if (previous?.user) fields.username.value = previous.user;
+
+  // Errors show on submit, then update as you type
+  Object.keys(fields).forEach((name) => {
+    fields[name].addEventListener('input', () => {
+      if (touched) showFieldError(name, invalid(name));
+      showFormError(false);
+    });
   });
-  // The error shows once the field has been left with something in it (or on submit), then updates as you type
-  nameInput.addEventListener('input', () => { if (touched) check(); });
-  nameInput.addEventListener('blur', () => { if (nameInput.value) { touched = true; check(); } });
+
+  // Caps Lock warning on the password field
+  const showCaps = (on) => { caps.classList.toggle('hidden', !on); caps.classList.toggle('flex', on); };
+  for (const type of ['keydown', 'keyup']) fields.password.addEventListener(type, (e) => showCaps(e.getModifierState?.('CapsLock') ?? false));
+  fields.password.addEventListener('blur', () => showCaps(false));
+
+  // Show / hide the password
+  const reveal = form.querySelector('[data-reveal]');
+  function showPassword(on) {
+    const label = on ? 'Hide password' : 'Show password';
+    fields.password.type = on ? 'text' : 'password';
+    reveal.setAttribute('aria-pressed', String(on));
+    reveal.setAttribute('aria-label', label);
+    reveal.dataset.tip = label;
+    reveal.querySelector('[data-icon-show]').classList.toggle('hidden', on);
+    reveal.querySelector('[data-icon-hide]').classList.toggle('hidden', !on);
+  }
+  reveal.addEventListener('click', () => { showPassword(fields.password.type === 'password'); fields.password.focus(); });
+
+  // Forgot password: accounts are managed by the organisation's administrator
+  const forgot = form.querySelector('[data-forgot]');
+  const forgotNote = form.querySelector('[data-forgot-note]');
+  forgot.addEventListener('click', () => {
+    const open = forgot.getAttribute('aria-expanded') !== 'true';
+    forgot.setAttribute('aria-expanded', String(open));
+    forgotNote.classList.toggle('hidden', !open);
+  });
+
+  // "aisha.rahman" or "aisha.rahman@company.com" → "Aisha Rahman", until the directory gives the full name
+  const nameOf = (user) => user.split('@')[0].split(/[ ._-]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') || user;
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     touched = true;
-    check();
-    if (validate()) { nameInput.focus(); return; }
+    showFormError(false);
+    const bad = Object.keys(fields).filter(invalid);
+    Object.keys(fields).forEach((name) => showFieldError(name, bad.includes(name)));
+    if (bad.length) { fields[bad[0]].focus(); return; }
 
-    const operator = { name: nameInput.value.trim(), role: role() };
-    AIROV.session.set(operator);
-    setSubmitting(true);
-    setTimeout(() => { window.location.href = AIROV.colorMode.carry(ROUTES[operator.role]); }, 700);
+    const user = fields.username.value.trim();
+    showPassword(false);
+    setBusy(true);
+    setTimeout(() => {
+      if (fields.password.value.trim().toLowerCase() === 'wrong') {
+        setBusy(false);
+        showFormError(true);
+        fields.password.value = '';
+        fields.password.focus();
+        return;
+      }
+      enter({ user, name: nameOf(user), role: ACCOUNT_ROLE, demo: false });
+    }, 900);
   });
 
-  // Back from the page after it: the browser may show this page as it was left, still saying Entering…
-  window.addEventListener('pageshow', (e) => { if (e.persisted) setSubmitting(false); });
+  /* ── Demo ────────────────────────────────────────────────────────────── */
+  demoBtn.addEventListener('click', () => enter({ name: AIROV.DEMO_NAME, role: DEMO_ROLE, demo: true }));
+
+  // Back from the page after it: the browser may show this page as it was left, still saying Signing in…
+  window.addEventListener('pageshow', (e) => { if (e.persisted) { setBusy(false); fields.password.value = ''; } });
 
   /* ── Sonar contacts on the map ──────────────────────────────────────────
      One contact at a time, a new one every 1.5 s, picked at random (never the

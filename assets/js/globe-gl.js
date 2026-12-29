@@ -14,6 +14,7 @@
 
    Images live in assets/vendor/globe/*.js as data URLs, so WebGL can use them
    when the prototype is opened from disk (file://), like land-50m.js.
+   `clouds: false` draws the globe without clouds (Fleet's Live clouds layer).
    Angular: a GlobeRenderer used by <app-fleet-globe>; load the JPEGs as normal assets.
    ────────────────────────────────────────────────────────────────────────── */
 (() => {
@@ -28,6 +29,7 @@ uniform vec2 uCenter;   // globe centre, device px (GL y-up)
 uniform float uRadius;  // device px
 uniform vec2 uRot;      // d3 rotate [lambda, phi] in radians
 uniform float uDay;     // 0 = night (dark mode), 1 = day (light mode)
+uniform float uCloudy;  // 0 = clear sky, 1 = clouds (the Live clouds layer)
 out vec4 outColor;
 
 const float PI = 3.141592653589793;
@@ -61,7 +63,7 @@ void main() {
 
   vec3 base = textureGrad(uColor, uv, dx, dy).rgb;
   float water = textureGrad(uWater, uv, dx, dy).r;
-  float cloud = textureGrad(uClouds, uv, dx, dy).r;
+  float cloud = textureGrad(uClouds, uv, dx, dy).r * uCloudy;
 
   // Terrain relief from the height map, lit from the north-west
   vec2 e = vec2(1.5 / 2048.0, 1.5 / 1024.0);
@@ -134,7 +136,7 @@ void main() {
       const aPos = gl.getAttribLocation(program, 'aPos');
       gl.enableVertexAttribArray(aPos);
       gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-      U = Object.fromEntries(['uColor', 'uWater', 'uRelief', 'uClouds', 'uCenter', 'uRadius', 'uRot', 'uDay']
+      U = Object.fromEntries(['uColor', 'uWater', 'uRelief', 'uClouds', 'uCenter', 'uRadius', 'uRot', 'uDay', 'uCloudy']
         .map((name) => [name, gl.getUniformLocation(program, name)]));
       textures = {}; // name -> WebGLTexture once loaded
       pending = {};
@@ -176,7 +178,7 @@ void main() {
     }
 
     // Draw the globe; false while this mode's images are still loading
-    function render({ mode, cx, cy, r, rotation }) {
+    function render({ mode, cx, cy, r, rotation, clouds = true }) {
       if (lost || !ready(mode)) { canvas.style.opacity = '0'; return false; }
       const { width: w, height: h } = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -191,6 +193,7 @@ void main() {
       gl.uniform1f(U.uRadius, r);
       gl.uniform2f(U.uRot, rotation[0] * Math.PI / 180, rotation[1] * Math.PI / 180);
       gl.uniform1f(U.uDay, mode === 'light' ? 1 : 0);
+      gl.uniform1f(U.uCloudy, clouds ? 1 : 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       canvas.style.opacity = '1';
       return true;
@@ -199,5 +202,19 @@ void main() {
     return { render };
   }
 
-  window.AIROV = { ...(window.AIROV || {}), createGlobeGL };
+  // How cloudy it is, 0 … 1, on a cols × rows grid from the same cloud image: the plain map draws its clouds from it
+  async function loadCloudGrid(cols, rows) {
+    if (!window.AIROV_GLOBE?.clouds) await loadScript('assets/vendor/globe/earth-clouds.js');
+    const img = new Image();
+    img.src = window.AIROV_GLOBE.clouds;
+    await img.decode();
+    const c = Object.assign(document.createElement('canvas'), { width: cols, height: rows });
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, 0, cols, rows);
+    const px = g.getImageData(0, 0, cols, rows).data;
+    return Float64Array.from({ length: cols * rows }, (_, i) => px[i * 4] / 255);
+  }
+
+  window.AIROV = { ...(window.AIROV || {}), createGlobeGL, loadCloudGrid };
 })();

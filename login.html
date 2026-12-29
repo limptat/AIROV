@@ -82,7 +82,7 @@
     <!-- ▲ app-brand-panel -->
 
     <!-- Entry panel: fits the window, so the page scrolls only when it really can't fit.
-         The spacing (panel padding, gaps, card padding) grows with the window height: each value is
+         The spacing (panel padding, gaps) grows with the window height: each value is
          its tightest + --fit × (full − tightest) / 208, where --fit runs from 0 to 208px:
            lg, side by side:     0 at 720px tall, full design from 928px. Shorter than 720px, the whole page scrolls (see <main>).
            sm–lg, stacked:       0 at 832px tall (the slim banner above takes 112px), full from 1040px.
@@ -101,133 +101,92 @@
       </div>
       <div class="mx-auto flex w-full max-w-[26rem] flex-1 flex-col justify-center">
 
-        <!-- Enter: operator name and role (Pilot, Surveyor, Model owner or Viewer). No password. -->
+        <!-- ▼ Sign in. Username and password from the organisation's administrator; the account brings its role. -->
         <h1 class="text-[1.8rem] font-semibold leading-tight tracking-[-0.01em] [font-stretch:112%]">AIROV</h1>
         <p class="mt-2 text-base text-ice/65">Remote Operations Vehicle · Control System</p>
 
-        <form class="mt-[calc(1.25rem_+_var(--fit)*20/208)] space-y-[calc(1.25rem_+_var(--fit)*12/208)]" data-login-form novalidate>
+        <form class="mt-[calc(1.25rem_+_var(--fit)*20/208)] space-y-[calc(1.125rem_+_var(--fit)*10/208)]" data-signin-form novalidate>
 
-          <!-- Operator name -->
+          <!-- Wrong username or password -->
+          <div data-form-error role="alert" class="hidden items-start gap-2.5 rounded-lg border border-alert/30 bg-alert/10 px-3.5 py-3 text-sm leading-snug text-alert">
+            <svg class="mt-px size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+            <span>That username and password don’t match. Try again, or ask your administrator to reset your password.</span>
+          </div>
+
+          <!-- Username -->
           <div>
-            <label for="operatorName" class="block text-sm font-medium text-ice">Operator name</label>
-            <input id="operatorName" name="operatorName" type="text" autocomplete="name" spellcheck="false"
-                   required minlength="2" maxlength="40" placeholder="Full name"
-                   aria-describedby="operatorName-hint operatorName-error"
-                   class="mt-2.5 block h-12 w-full rounded-lg border border-ice/[0.14] bg-abyss/70 px-4 text-base text-ice
-                          placeholder:text-ice/35 outline-none transition-[border-color,box-shadow]
-                          hover:border-ice/25 focus:border-electric focus:ring-4 focus:ring-electric/15
-                          aria-[invalid=true]:border-alert aria-[invalid=true]:ring-alert/15
-                          light:border-ice/20 light:placeholder:text-ice/55 light:hover:border-ice/35" />
-            <p id="operatorName-hint" class="mt-2 text-sm text-ice/50">Shown to your team and recorded in session logs.</p>
-            <p id="operatorName-error" class="mt-2 hidden items-center gap-1.5 text-sm text-alert" data-error="operatorName" role="alert">
+            <label for="username" class="block text-sm font-medium text-ice">Username</label>
+            <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required
+                   aria-describedby="username-hint username-error"
+                   class="mt-2.5 block h-12 w-full rounded-lg px-4 border border-ice/[0.14] bg-abyss/70 text-base text-ice
+                            placeholder:text-ice/35 outline-none transition-[border-color,box-shadow]
+                            hover:border-ice/25 focus:border-electric focus:ring-4 focus:ring-electric/15
+                            aria-[invalid=true]:border-alert aria-[invalid=true]:ring-alert/15
+                            light:border-ice/20 light:placeholder:text-ice/55 light:hover:border-ice/35" />
+            <p id="username-hint" class="mt-2 text-sm text-ice/50">The one your administrator gave you.</p>
+            <p id="username-error" class="mt-2 hidden items-center gap-1.5 text-sm text-alert" data-error="username" role="alert">
               <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
-              <span data-error-text>Enter your name to continue.</span>
+              <span data-error-text>Enter your username.</span>
             </p>
           </div>
 
-          <!-- ▼ app-role-picker -->
-          <fieldset>
-            <legend class="text-sm font-medium text-ice">Role</legend>
-            <div class="mt-2.5 grid gap-[calc(0.5rem_+_var(--fit)*4/208)]">
-
-              <label class="group flex cursor-pointer items-center gap-4 rounded-xl border border-ice/10 bg-abyss/40 px-4 py-[calc(0.625rem_+_var(--fit)*6/208)] transition-colors
-                            hover:border-ice/20
-                            has-checked:border-electric/70 has-checked:bg-signature/30 light:has-checked:border-sea light:has-checked:bg-sea/[0.07]
-                            has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-electric">
-                <input type="radio" name="role" value="pilot" class="sr-only" />
-                <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-ice/[0.06] text-ice/70 transition-colors group-has-checked:bg-sea group-has-checked:text-white">
-                  <svg class="size-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/>
-                    <path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/>
-                  </svg>
-                </span>
-                <span class="min-w-0 flex-1">
-                  <span class="block text-base font-semibold text-ice">Pilot</span>
-                  <span class="mt-0.5 block text-sm leading-snug text-pretty text-ice/60">Open a session and share your ROV’s live feed with the team.</span>
-                </span>
-                <span class="grid size-5 shrink-0 place-items-center rounded-full border-2 border-ice/25 transition-colors group-has-checked:border-electric light:group-has-checked:border-sea" aria-hidden="true">
-                  <span class="size-2.5 scale-0 rounded-full bg-electric transition-transform group-has-checked:scale-100 light:bg-sea"></span>
-                </span>
-              </label>
-
-              <label class="group flex cursor-pointer items-center gap-4 rounded-xl border border-ice/10 bg-abyss/40 px-4 py-[calc(0.625rem_+_var(--fit)*6/208)] transition-colors
-                            hover:border-ice/20
-                            has-checked:border-electric/70 has-checked:bg-signature/30 light:has-checked:border-sea light:has-checked:bg-sea/[0.07]
-                            has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-electric">
-                <input type="radio" name="role" value="surveyor" class="sr-only" />
-                <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-ice/[0.06] text-ice/70 transition-colors group-has-checked:bg-sea group-has-checked:text-white">
-                  <svg class="size-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect width="8" height="4" x="8" y="2" rx="1" ry="1"/>
-                    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
-                    <path d="m9 14 2 2 4-4"/>
-                  </svg>
-                </span>
-                <span class="min-w-0 flex-1">
-                  <span class="block text-base font-semibold text-ice">Surveyor</span>
-                  <span class="mt-0.5 block text-sm leading-snug text-pretty text-ice/60">Review AI results and accept or reject them.</span>
-                </span>
-                <span class="grid size-5 shrink-0 place-items-center rounded-full border-2 border-ice/25 transition-colors group-has-checked:border-electric light:group-has-checked:border-sea" aria-hidden="true">
-                  <span class="size-2.5 scale-0 rounded-full bg-electric transition-transform group-has-checked:scale-100 light:bg-sea"></span>
-                </span>
-              </label>
-
-              <label class="group flex cursor-pointer items-center gap-4 rounded-xl border border-ice/10 bg-abyss/40 px-4 py-[calc(0.625rem_+_var(--fit)*6/208)] transition-colors
-                            hover:border-ice/20
-                            has-checked:border-electric/70 has-checked:bg-signature/30 light:has-checked:border-sea light:has-checked:bg-sea/[0.07]
-                            has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-electric">
-                <input type="radio" name="role" value="model-owner" class="sr-only" />
-                <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-ice/[0.06] text-ice/70 transition-colors group-has-checked:bg-sea group-has-checked:text-white">
-                  <svg class="size-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect width="16" height="16" x="4" y="4" rx="2"/>
-                    <rect width="8" height="8" x="8" y="8" rx="1"/>
-                    <path d="M7 2v2M12 2v2M17 2v2M7 20v2M12 20v2M17 20v2M2 7h2M2 12h2M2 17h2M20 7h2M20 12h2M20 17h2"/>
-                  </svg>
-                </span>
-                <span class="min-w-0 flex-1">
-                  <span class="block text-base font-semibold text-ice">Model owner</span>
-                  <span class="mt-0.5 block text-sm leading-snug text-pretty text-ice/60">Register, approve and retire AI models.</span>
-                </span>
-                <span class="grid size-5 shrink-0 place-items-center rounded-full border-2 border-ice/25 transition-colors group-has-checked:border-electric light:group-has-checked:border-sea" aria-hidden="true">
-                  <span class="size-2.5 scale-0 rounded-full bg-electric transition-transform group-has-checked:scale-100 light:bg-sea"></span>
-                </span>
-              </label>
-
-              <label class="group flex cursor-pointer items-center gap-4 rounded-xl border border-ice/10 bg-abyss/40 px-4 py-[calc(0.625rem_+_var(--fit)*6/208)] transition-colors
-                            hover:border-ice/20
-                            has-checked:border-electric/70 has-checked:bg-signature/30 light:has-checked:border-sea light:has-checked:bg-sea/[0.07]
-                            has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-electric">
-                <input type="radio" name="role" value="viewer" class="sr-only" checked />
-                <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-ice/[0.06] text-ice/70 transition-colors group-has-checked:bg-sea group-has-checked:text-white">
-                  <svg class="size-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/>
-                    <circle cx="12" cy="12" r="3"/>
-                  </svg>
-                </span>
-                <span class="min-w-0 flex-1">
-                  <span class="block text-base font-semibold text-ice">Viewer</span>
-                  <span class="mt-0.5 block text-sm leading-snug text-pretty text-ice/60">Watch every live feed in the fleet and review AI detections.</span>
-                </span>
-                <span class="grid size-5 shrink-0 place-items-center rounded-full border-2 border-ice/25 transition-colors group-has-checked:border-electric light:group-has-checked:border-sea" aria-hidden="true">
-                  <span class="size-2.5 scale-0 rounded-full bg-electric transition-transform group-has-checked:scale-100 light:bg-sea"></span>
-                </span>
-              </label>
-
+          <!-- Password -->
+          <div>
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+              <label for="password" class="block text-sm font-medium text-ice">Password</label>
+              <button type="button" data-forgot aria-expanded="false" aria-controls="forgot-note"
+                      class="tap cursor-pointer rounded-sm text-sm font-medium text-electric outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-electric light:text-sea">
+                Forgot password?
+              </button>
             </div>
-          </fieldset>
-          <!-- ▲ app-role-picker -->
+            <div class="relative mt-2.5">
+              <input id="password" name="password" type="password" autocomplete="current-password" required
+                     aria-describedby="password-error caps-note"
+                     class="block h-12 w-full rounded-lg pr-13 pl-4 border border-ice/[0.14] bg-abyss/70 text-base text-ice
+                            placeholder:text-ice/35 outline-none transition-[border-color,box-shadow]
+                            hover:border-ice/25 focus:border-electric focus:ring-4 focus:ring-electric/15
+                            aria-[invalid=true]:border-alert aria-[invalid=true]:ring-alert/15
+                            light:border-ice/20 light:placeholder:text-ice/55 light:hover:border-ice/35" />
+              <button type="button" data-reveal aria-pressed="false" aria-label="Show password" data-tip="Show password"
+                      class="btn btn-ghost btn-icon absolute top-1/2 right-1 -translate-y-1/2">
+                <svg class="size-[18px]" data-icon-show viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="hidden size-[18px]" data-icon-hide viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>
+              </button>
+            </div>
+            <p id="caps-note" class="mt-2 hidden items-center gap-1.5 text-sm text-warn" data-caps>
+              <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18v-6H5l7-7 7 7h-4v6H9z"/></svg>
+              Caps Lock is on.
+            </p>
+            <p id="password-error" class="mt-2 hidden items-center gap-1.5 text-sm text-alert" data-error="password" role="alert">
+              <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+              <span data-error-text>Enter your password.</span>
+            </p>
+            <p id="forgot-note" class="mt-2.5 hidden rounded-lg bg-ice/[0.05] px-3.5 py-3 text-sm leading-snug text-ice/70 light:bg-ice/[0.04]" data-forgot-note>
+              Your administrator manages AIROV accounts. Ask them to reset your password.
+            </p>
+          </div>
 
-          <button type="submit" data-submit
-                  class="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-lg bg-sea px-6 text-base font-semibold text-white
-                         transition-colors hover:bg-[#0A78F2] active:bg-[#0560C9]
-                         outline-offset-2 focus-visible:outline-2 focus-visible:outline-electric
-                         disabled:cursor-wait disabled:bg-sea/70">
+          <button type="submit" data-submit class="btn btn-primary btn-lg w-full" aria-busy="false">
             <svg class="hidden size-5 animate-spin" data-spinner viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.3" stroke-width="2.5"/>
               <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
             </svg>
-            <span data-submit-label>Enter as Viewer</span>
+            <span data-submit-label>Sign in</span>
           </button>
         </form>
+        <!-- ▲ Sign in -->
+
+        <div class="my-[calc(1rem_+_var(--fit)*12/208)] flex items-center gap-3 text-xs font-medium tracking-[0.12em] text-ice/45 uppercase" aria-hidden="true">
+          <span class="h-px flex-1 bg-ice/10"></span>or<span class="h-px flex-1 bg-ice/10"></span>
+        </div>
+
+        <!-- ▼ Demo: straight in, with no role to pick. The account menu switches between the demo roles (app.js, ROLES). -->
+        <button type="button" data-open-demo class="btn btn-secondary btn-lg w-full">
+          <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/><circle cx="12" cy="12" r="10"/></svg>
+          Explore the demo
+        </button>
+        <p class="mt-2.5 text-center text-sm text-ice/50">Sample fleet. No account needed.</p>
+        <!-- ▲ Demo -->
       </div>
 
       <footer class="mx-auto mt-[calc(1rem_+_var(--fit)*32/208)] flex w-full max-w-[26rem] items-center justify-center gap-2 text-sm text-ice/45">

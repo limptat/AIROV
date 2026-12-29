@@ -162,7 +162,7 @@
   .btn-sm.btn-icon { @apply w-8; }
   .btn-primary { @apply bg-sea text-white hover:bg-[#0A78F2] active:bg-[#0560C9]; }
   /* One blue button per view: its main action. A primary button you can't use yet stops being the loudest thing on
-     the page: it turns neutral, so the eye goes to what can be done. A busy one (aria-busy="true", e.g. Entering…)
+     the page: it turns neutral, so the eye goes to what can be done. A busy one (aria-busy="true", e.g. Signing in…)
      keeps its colour. */
   .btn-primary:disabled:not([aria-busy="true"]) {
     @apply bg-ice/[0.07] text-ice/50 opacity-100 hover:bg-ice/[0.07] active:bg-ice/[0.07] light:bg-ice/[0.06] light:text-ice/55 light:hover:bg-ice/[0.06];
@@ -197,6 +197,7 @@
   [data-tip]:disabled::after { @apply hidden; } /* a greyed-out button would fade its tip too, so it shows none */
   [data-tip][data-tip-center]::after { @apply right-auto left-1/2 -translate-x-1/2; } /* centred under wide controls */
   [data-tip][data-tip-up]::after { @apply top-auto bottom-full mt-0 mb-1.5; } /* opens upwards, for controls near the bottom edge */
+  [data-tip][data-tip-left]::after { @apply right-auto left-0; } /* starts at the control's left edge, for controls near the left side */
 
   /* Tooltip for text: what a value means, or a name that is cut short with … Put the text in data-note (and data-note-cut on a
      name, so it shows only while the name is cut). Same look as data-tip; it wraps, stays inside the window, and a panel that
@@ -258,7 +259,7 @@
   .toggle .toggle-on, .toggle[aria-checked="true"] .toggle-off { @apply hidden; }
   .toggle[aria-checked="true"] .toggle-on { @apply inline-block light:text-white; }
 
-  /* Compact switch (role="switch") for a list of settings, such as Map layers: a 32 × 18 track with no text inside.
+  /* Compact switch (role="switch") for a list of settings, such as Globe layers: a 32 × 18 track with no text inside.
      The row's own text names it (aria-labelledby). On is Sea Blue, like a ticked checkbox; .toggle (aqua) is for
      switching a live process on, such as Face detection.
      Markup: <button type="button" role="switch" aria-checked="false" class="switch" aria-labelledby="…"></button> */
@@ -276,7 +277,7 @@
   .switch:where([data-color-mode="light"] *):not(:where([data-color-mode="dark"] *))::after { @apply bg-white shadow-[0_1px_2px_rgb(11_30_63/0.35)]; }
   .switch[aria-checked="true"]::after { @apply left-[16px] bg-white; }
 
-  /* Small uppercase label over a group of rows in a panel or menu (Map layers: Survey, Maritime …). */
+  /* Small uppercase label over a group of rows in a panel or menu (Globe layers: Weather, Aviation …). */
   .group-label { @apply text-[11px] font-semibold tracking-[0.12em] text-ice/45 uppercase; }
 
   /* Progress bar. The fill width is set inline (style="width: 62%"); data-tone="done" (aqua), "warn" or "alert" recolour it. */
@@ -334,6 +335,23 @@
   .dialog {
     @apply m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-ice/10 bg-trench p-0 text-ice shadow-2xl shadow-shade/50;
   }
+
+  /* A window that floats over the page (Fleet's streams): several can be open while the page stays in use. Drag it by its
+     bar, resize it from its corner; the one in front (data-front) has the stronger edge. The script sets left, top, width
+     and the height of what is inside; collapsed (data-collapsed), only the bar is left.
+     Markup: <section class="window" role="dialog"><header class="window-bar">…</header><div>…</div><span class="window-grip"></span></section> */
+  .window {
+    @apply fixed z-30 flex flex-col overflow-hidden rounded-xl border border-ice/12 bg-trench text-ice shadow-xl shadow-shade/40 outline-none transition-[border-color,box-shadow,opacity,scale] duration-150
+           starting:scale-[0.98] starting:opacity-0 motion-reduce:transition-none
+           data-front:border-ice/25 data-front:shadow-2xl data-front:shadow-shade/60 data-flash:border-electric data-flash:ring-2 data-flash:ring-electric/60
+           focus-visible:border-electric focus-visible:ring-2 focus-visible:ring-electric
+           light:border-ice/15 light:data-front:border-ice/30 light:data-flash:border-sea light:data-flash:ring-sea/50;
+  }
+  .window-bar { @apply flex h-11 shrink-0 cursor-grab touch-none items-center gap-0.5 bg-hull pr-1.5 pl-3 select-none active:cursor-grabbing light:bg-sea/[0.07]; }
+  .window-bar > h2 { @apply mx-2; }
+  .window-grip { @apply absolute right-0 bottom-0 size-5 cursor-nwse-resize touch-none text-ice/40 hover:text-ice/80; }
+  .window-grip::after { content: ""; @apply absolute right-1 bottom-1 size-2 rounded-br-md border-r-2 border-b-2 border-current; }
+  .window[data-collapsed] .window-grip { @apply hidden; }
 
   /* Key figures: filled cards with no shadow, a quieter level than the panels of work around them. By day they take the
      same fill as Pilot's How streaming works cards, Sea Blue at 6% with no outline (see .stat below). At night they stay

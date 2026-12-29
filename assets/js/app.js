@@ -5,6 +5,8 @@
      session      → SessionService (auth guard + current operator)
      initShell    → <app-header> component inputs (page, operator)
      initUserMenu → <app-user-menu>: CDK Menu (cdkMenuTriggerFor + cdkMenu / cdkMenuItem)
+     ROLES        → the Role type, its labels and the page each role opens on
+     addRoleSwitch → part of <app-user-menu>, in the demo only: cdkMenuItemRadio, SessionService.switchRole(role)
      initMenu     → the same menu behaviour for any other menu button (e.g. the Vision workflow type)
      initTabs     → CDK / ARIA tabs: arrow keys between tabs, set up for every role="tablist"
      openDialog   → CDK Dialog (or a <dialog> with showModal)
@@ -16,13 +18,26 @@
    ────────────────────────────────────────────────────────────────────────── */
 (() => {
   const KEY = 'airov.operator';
-  const ROLE_LABEL = { pilot: 'Pilot', surveyor: 'Surveyor', 'model-owner': 'Model owner', viewer: 'Viewer' };
+  const DEMO_NAME = 'Demo operator';
+
+  /* ── Roles ───────────────────────────────────────────────────────────────
+     home: the page a role opens on. Surveyors review AI results and model owners manage models, both in Vision.
+     A signed-in account has one role. The demo has all four: the account menu switches between them. */
+  const ROLES = {
+    pilot: { label: 'Pilot', home: 'pilot.html' },
+    surveyor: { label: 'Surveyor', home: 'vision.html' },
+    'model-owner': { label: 'Model owner', home: 'vision.html' },
+    viewer: { label: 'Viewer', home: 'viewer.html' },
+  };
+  const ROLE_LABEL = Object.fromEntries(Object.entries(ROLES).map(([key, r]) => [key, r.label]));
+  const ROLE_HOME = Object.fromEntries(Object.entries(ROLES).map(([key, r]) => [key, r.home]));
 
   const prefersReducedMotion = () =>
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
   /* ── Session ─────────────────────────────────────────────────────────────
-     Kept for this browser session (sessionStorage): the operator's name and role. Exit forgets them. */
+     Kept for this browser session (sessionStorage): who is signed in, or the demo and its role. Sign out forgets it.
+     { user: 'aisha.rahman', name: 'Aisha Rahman', role: 'pilot', demo: false }  or  { name: 'Demo operator', role: 'viewer', demo: true } */
   const session = {
     get() { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch { return null; } },
     set(value) { try { sessionStorage.setItem(KEY, JSON.stringify(value)); } catch {} },
@@ -44,8 +59,8 @@
 
   /* ── App header ──────────────────────────────────────────────────────── */
   function initShell({ page, defaultRole = 'viewer' } = {}) {
-    // Pages opened directly (without entering from the login page) use a demo operator so they can be reviewed.
-    const operator = session.get() || { name: 'Demo operator', role: defaultRole, demo: true };
+    // Pages opened directly (without the login page) are the demo too, so they can be reviewed.
+    const operator = session.get() || { name: DEMO_NAME, role: defaultRole, demo: true };
 
     document.querySelectorAll('[data-operator-name]').forEach((el) => { el.textContent = operator.name; });
     document.querySelectorAll('[data-operator-role]').forEach((el) => { el.textContent = ROLE_LABEL[operator.role] || operator.role; });
@@ -77,7 +92,7 @@
       } else el.setAttribute('aria-label', `${text}. Open the Fleet viewer`);
     });
 
-    document.querySelectorAll('[data-user-menu]').forEach((el) => initUserMenu(el));
+    document.querySelectorAll('[data-user-menu]').forEach((el) => { if (operator.demo) addRoleSwitch(el, operator); initUserMenu(el); });
     initStrips();
     initNotes();
     document.querySelectorAll('[role="tablist"]').forEach(initTabs);
@@ -172,7 +187,36 @@
     for (const type of ['pointerdown', 'keydown', 'scroll', 'wheel']) document.addEventListener(type, hide, { capture: true, passive: true });
   }
 
-  // Same icons as the role picker on the login page
+  /* ── Demo: switch role, in the account menu ──────────────────────────────
+     The four demo roles above Sign out, the current one ticked. Another role opens on its own page, whatever page the
+     switch was made from. As on Smart GeoRisk. A signed-in account doesn't get this: its role comes with the account. */
+  function addRoleSwitch(root, operator) {
+    const menu = root.querySelector('[data-user-menu-panel] [role="menu"]');
+    if (!menu) return;
+    const group = document.createElement('div');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'Switch role (demo)');
+    group.innerHTML = `
+      <p class="px-2.5 pt-1.5 pb-1 text-xs font-medium text-ice/55" aria-hidden="true">Switch role (demo)</p>
+      ${Object.entries(ROLES).map(([key, r]) => `
+      <button type="button" role="menuitemradio" aria-checked="${key === operator.role}" class="menu-item aria-checked:bg-sea/15 aria-checked:text-ice light:aria-checked:bg-sea/[0.08]" data-switch-role="${key}">
+        <span class="grid size-6 shrink-0 place-items-center rounded-md bg-sea text-white" aria-hidden="true">${ROLE_ICON[key]}</span>
+        <span class="flex-1">${r.label}</span>
+        ${key === operator.role ? '<svg class="size-4 shrink-0 text-electric light:text-sea" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>' : ''}
+      </button>`).join('')}`;
+    const line = document.createElement('div');
+    line.className = '-mx-1.5 my-1.5 h-px bg-ice/[0.08]';
+    line.setAttribute('role', 'separator');
+    menu.prepend(group, line);
+    group.addEventListener('click', (e) => {
+      const role = e.target.closest('[data-switch-role]')?.dataset.switchRole;
+      if (!role) return;
+      session.set({ name: operator.name, role, demo: true });
+      window.location.href = AIROV.colorMode.carry(ROLES[role].home);
+    });
+  }
+
+  // One icon per role: the account button, its menu and the demo's role list
   const ROLE_ICON = {
     pilot: '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>',
     surveyor: '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>',
@@ -375,7 +419,7 @@
 
   window.AIROV = {
     ...(window.AIROV || {}),
-    ROLE_LABEL, session, initials, esc, initShell, initMenu: initUserMenu, initStrips, initTabs, openDialog, morph, thumbnail, isMac, shortcut, toast, copy,
+    ROLES, ROLE_LABEL, ROLE_HOME, DEMO_NAME, session, initials, esc, initShell, initMenu: initUserMenu, initStrips, initTabs, openDialog, morph, thumbnail, isMac, shortcut, toast, copy,
     fmtDuration, fmtClock, fmtCoord, fmtNumber, uuid, hash, rng, prefersReducedMotion,
   };
 })();

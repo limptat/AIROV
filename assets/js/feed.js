@@ -172,9 +172,11 @@
     return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
   }
 
-  function drawSonar(canvas, { seed = 'sonar', targets = [], boxes = [] } = {}) {
-    if (!canvas.getBoundingClientRect().width) return; // not laid out yet (e.g. inside a hidden tab)
-    const { w, h, dpr } = fitCanvas(canvas, { unscaled: true });
+  // `size` [w, h] draws an image of that many pixels on a canvas that isn't on the page (the mosaics on the Fleet globe)
+  function drawSonar(canvas, { seed = 'sonar', targets = [], boxes = [], size = null } = {}) {
+    if (!size && !canvas.getBoundingClientRect().width) return; // not laid out yet (e.g. inside a hidden tab)
+    if (size) [canvas.width, canvas.height] = size;
+    const { w, h, dpr } = size ? { w: size[0], h: size[1], dpr: 1 } : fitCanvas(canvas, { unscaled: true });
     const ctx = canvas.getContext('2d');
     const rand = rng(seed);
     const rowNoise = Array.from({ length: h }, () => rand());
